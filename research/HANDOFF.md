@@ -27,7 +27,7 @@ The user wants the review grounded in **peer-reviewed** papers, not just arXiv p
 - The "PREPRINT ONLY" results from that run are **invalid** (DBLP calls failed). For example, CBM (ICML 2020) and TCAV (ICML 2018) are definitely published.
 
 ### Next steps
-1. On the Mac (home IP + real Chrome), use the **browser-use CLI** with Google Scholar / DBLP to look up the venue for every paper in `01-reading-list.md`. Also useful: the Crossref API, OpenReview, PMLR, NeurIPS proceedings, CVF Open Access, ACL Anthology.
+1. ✅ **Done (2026-12-03):** venues checked and tagged in `01-reading-list.md`: 65 papers, 56 published (incl. 1 workshop, 1 late-breaking), 6 preprint-only, 3 unverified; 8 not Scholar-verified (CAPTCHA).
 2. Tag each entry in `01-reading-list.md`: `[ICML 2020]` / `[preprint]`.
 3. Re-check Gap A: its novelty argument currently relies on 2026 preprints (C-VCE, DDxBasis, CLEAR, FiRe, MaskDiME, MACE). Find out which are peer-reviewed, and look for *published* work that might already close the gap.
 4. Re-rank the paper recommendations for M3 toward published work. Current top 5: Wachter 2017, Mothilal 2020 (unifying attribution and CF), DiME 2022, CF-CBM (ICLR 2025), C-VCE 2026 (preprint). Bonus: Adebayo Sanity Checks.
