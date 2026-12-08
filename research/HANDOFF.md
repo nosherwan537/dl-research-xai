@@ -1,6 +1,49 @@
-# Handoff: XAI literature review (continue on Mac)
+# Handoff: Gap C research project
 
-**Paste this whole file as the first message in a new T3 thread on the Mac**, with the `research/` folder copied into the project.
+## ▶ CURRENT STATE (2026-12-09): read this first
+**Owner's standing instructions:**
+- Run all work on the **personal** Claude account.
+- Work chunk by chunk (C0–C6). After each chunk passes its gate:
+  1. Commit and push to `origin main` (private repo; pushing is approved).
+  2. Update the progress artifact.
+  3. Report to the owner, then continue straight into the next chunk.
+- Stop only when results are bad or something is blocked. Research the cause thoroughly first, using subagents.
+
+| Chunk | Status | Where |
+|---|---|---|
+| C0 real-CelebA pipeline | ✅ passed | `research/milestones/c0/` |
+| C1 FastDiME on DiME DDPM, 250 images, 7 guides | ✅ passed | `research/milestones/c1/` (DESIGN.md, run1/) |
+| C2 5 seed twins, null-subtracted edits, renderability controls, blond ρ 0.99/1.0, mask ablation, cascade + `random_scaled` | ⏳ **running on Kaggle**, started 2026-12-08 ~21:15 PKT, est. 5 h, cap 8 h | `notebooks/kaggle/c2_zoo_sensitivity/`, `research/milestones/c2/DESIGN.md` |
+| C3 ACE + DiME subset + oracle attribute vectors | next | — |
+| C4 256 px zoo + LDCE + TIME · C5 full runs/stats/ablations · C6 paper draft | later | plan: `research/05-project-plan.md` |
+
+**C1 key findings (preliminary):**
+- FastDiME flips every classifier by adding a smile.
+- The red marker was added 0% of the time, even for the marker-planted model (pasting the marker flips that model 79% of the time).
+- Blond-planted model: blond probability +0.045 vs baseline +0.028 (p<0.001), but blond was actually added only 4% of the time.
+- A null run (no classifier) gives 94% of the guided edit size.
+
+**Next actions:**
+1. `kaggle kernels status nosherwantahir/gapc-c2-zoo-sensitivity`. When COMPLETE:
+
+   `kaggle kernels output nosherwantahir/gapc-c2-zoo-sensitivity -p notebooks/kaggle/c2_zoo_sensitivity/output_run1 --file-pattern '\.(csv|log|json|txt|png|md)$'`
+2. Check the `c2_gate` block in `results/run_summary.json`. Copy the results to `research/milestones/c2/run1/` (a folder named `results/` is gitignored), then commit and push.
+3. Update the progress artifact https://claude.ai/artifact/Rokqy5x5vFvYuncGmuXscx. Source: `research/progress/progress.html`. Read the artifact first, then republish to the same URL.
+4. Build C3 the same way the C1/C2 notebooks were built:
+   - research first, recorded in `DESIGN.md`;
+   - a new kernel `nosherwantahir/gapc-c3-...` with `kernel_sources` = the previous kernels;
+   - a local smoke run with the repo `.venv`;
+   - push to Kaggle, then commit.
+
+**Kaggle:**
+- Account `nosherwantahir`. The CLI is at `~/.local/kaggle-venv/bin/kaggle`.
+- Authenticate with the env var `KAGGLE_API_TOKEN` (the token is stored outside the repo; never commit it).
+- **Never set `machine_shape`**: a pinned T4 sat queued for 5 h.
+- Limits: about 30 GPU h/week and 12 h per session.
+
+---
+
+## (Older) XAI literature review notes
 
 ## Project
 DL course research project, 3 members, T-model split: M1 Perturbation, M2 Gradient, **M3 (me) Counterfactual/Concept**.
