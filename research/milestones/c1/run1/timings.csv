@@ -1,0 +1,12 @@
+section,seconds
+data: tables + decode needed images,893.35
+zoo: load C0 checkpoints (fallback: retrain),5.04
+zoo: train on-manifold planted model + control,195.34
+zoo: shortcut sanity checks (decorrelated test),8.51
+oracle: DiME oracle + AUC,36.43
+fastdime: build generator (DiME DDPM) + VGG,5.96
+eval set selection,6.5
+fastdime: pilot timing,17.17
+fastdime: CFs for all classifiers,5211.03
+metrics,35.06
+plots,9.52

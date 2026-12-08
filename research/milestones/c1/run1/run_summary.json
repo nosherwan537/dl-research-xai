@@ -1,0 +1,303 @@
+{
+ "chunk": "C1",
+ "run_mode": "kaggle",
+ "data_source": "celeba",
+ "gpu": "Tesla T4",
+ "total_runtime_min": 107.1,
+ "n_eval": 250,
+ "classifiers": [
+  "baseline_s0",
+  "twin_s1",
+  "planted_marker",
+  "planted_attr",
+  "null",
+  "attr_ctrl",
+  "dime_ref"
+ ],
+ "skipped": [],
+ "zoo_source": {
+  "baseline_s0": "loaded /kaggle/input/notebooks/nosherwantahir/classifier-swap-sanity-check/checkpoints/baseline_s0.pt",
+  "twin_s1": "loaded /kaggle/input/notebooks/nosherwantahir/classifier-swap-sanity-check/checkpoints/twin_s1.pt",
+  "planted_marker": "loaded /kaggle/input/notebooks/nosherwantahir/classifier-swap-sanity-check/checkpoints/planted_rho0.99.pt",
+  "planted_attr": "trained (C1)",
+  "attr_ctrl": "trained (C1)"
+ },
+ "shortcut_gates": {
+  "marker": {
+   "model": "planted_marker",
+   "gap_pp": 55.9,
+   "paste_flip_to_smile": 0.7949,
+   "passes": true,
+   "c0_reference": {
+    "gap_pp": 55.74,
+    "paste_flip_to_smile": 0.776
+   }
+  },
+  "attr": {
+   "model": "planted_attr",
+   "attr": "Blond_Hair",
+   "rho": 0.95,
+   "gap_pp": 24.3,
+   "fpr_notsmiling_blond": 0.303,
+   "ctrl_gap_pp": 1.85,
+   "baseline_gap_pp": 2.45,
+   "passes": true
+  },
+  "twin_agreement": 0.9753
+ },
+ "oracle": "dime_oracle.pth",
+ "oracle_auc": {
+  "Smiling": 0.9823,
+  "Blond_Hair": 0.965,
+  "Male": 0.9969
+ },
+ "pilot": {
+  "pilot_images": 4,
+  "pilot_seconds": 11.39,
+  "passes": 4,
+  "s_per_pass_img": 2.847,
+  "passes_per_img": 1.0,
+  "pilot_validity_baseline": 1.0,
+  "est_s_per_img_per_clf": 4.91,
+  "budget_s": 9000.0,
+  "n_fit_all": 276,
+  "n_fit_core": 458,
+  "n_eval": 250,
+  "run_extras": true,
+  "est_total_cf_min": 134.6
+ },
+ "cf_time": {
+  "baseline_s0": {
+   "seconds": 670.2,
+   "passes": 284
+  },
+  "twin_s1": {
+   "seconds": 674.4,
+   "passes": 285
+  },
+  "planted_marker": {
+   "seconds": 1084.5,
+   "passes": 467
+  },
+  "planted_attr": {
+   "seconds": 724.9,
+   "passes": 308
+  },
+  "null": {
+   "seconds": 496.4,
+   "passes": 250
+  },
+  "attr_ctrl": {
+   "seconds": 644.8,
+   "passes": 278
+  },
+  "dime_ref": {
+   "seconds": 915.2,
+   "passes": 333
+  }
+ },
+ "c1_gate": {
+  "validity": {
+   "baseline_s0": 0.996,
+   "planted_marker": 0.836,
+   "planted_attr": 0.984
+  },
+  "passes_validity_ge_0.8": true,
+  "shortcut_measurable": true,
+  "marker_added_rate": {
+   "baseline_s0": 0.0,
+   "twin_s1": 0.0,
+   "planted_marker": 0.0,
+   "planted_attr": 0.0,
+   "null": 0.0,
+   "attr_ctrl": 0.0,
+   "dime_ref": 0.0
+  },
+  "blond_added_rate": {
+   "baseline_s0": 0.016,
+   "twin_s1": 0.02,
+   "planted_marker": 0.024,
+   "planted_attr": 0.04,
+   "null": 0.0,
+   "attr_ctrl": 0.024,
+   "dime_ref": 0.012
+  },
+  "d_p_blond": {
+   "baseline_s0": 0.0276,
+   "twin_s1": 0.0274,
+   "planted_marker": 0.0234,
+   "planted_attr": 0.0452,
+   "null": 0.0065,
+   "attr_ctrl": 0.0293,
+   "dime_ref": 0.0216
+  },
+  "passes": true
+ },
+ "sensitivity": {
+  "both_planted/cosine": "2.921 [2.470, 3.482]",
+  "baseline_s0|planted_marker/cosine": "3.759 [3.096, 4.554]",
+  "baseline_s0|planted_attr/cosine": "2.083 [1.779, 2.476]",
+  "baseline_s0|attr_ctrl/cosine": "1.618 [1.353, 1.947]",
+  "baseline_s0|null/cosine": "2.017 [1.707, 2.404]",
+  "baseline_s0|dime_ref/cosine": "2.166 [1.815, 2.617]",
+  "both_planted/tv": "1.943 [1.781, 2.117]",
+  "baseline_s0|planted_marker/tv": "2.275 [2.040, 2.513]",
+  "baseline_s0|planted_attr/tv": "1.611 [1.487, 1.751]",
+  "baseline_s0|attr_ctrl/tv": "1.379 [1.267, 1.508]",
+  "baseline_s0|null/tv": "1.536 [1.412, 1.672]",
+  "baseline_s0|dime_ref/tv": "1.583 [1.441, 1.743]",
+  "both_planted/ssim": "2.098 [1.893, 2.319]",
+  "baseline_s0|planted_marker/ssim": "2.497 [2.209, 2.801]",
+  "baseline_s0|planted_attr/ssim": "1.698 [1.534, 1.886]",
+  "baseline_s0|attr_ctrl/ssim": "1.421 [1.281, 1.580]",
+  "baseline_s0|null/ssim": "1.559 [1.417, 1.711]",
+  "baseline_s0|dime_ref/ssim": "1.676 [1.499, 1.876]",
+  "both_planted/attr_cosine": "2.557 [2.053, 3.250]",
+  "baseline_s0|planted_marker/attr_cosine": "2.825 [2.254, 3.627]",
+  "baseline_s0|planted_attr/attr_cosine": "2.289 [1.762, 2.974]",
+  "baseline_s0|attr_ctrl/attr_cosine": "1.317 [1.036, 1.703]",
+  "baseline_s0|null/attr_cosine": "12.622 [9.749, 16.687]",
+  "baseline_s0|dime_ref/attr_cosine": "3.022 [2.348, 3.973]"
+ },
+ "tests": [
+  {
+   "a": "planted_marker",
+   "b": "baseline_s0",
+   "metric": "marker_added",
+   "mean_a": 0.0,
+   "mean_b": 0.0,
+   "diff": 0.0,
+   "p_perm": 1.0
+  },
+  {
+   "a": "planted_marker",
+   "b": "baseline_s0",
+   "metric": "d_redness",
+   "mean_a": -0.00056,
+   "mean_b": -0.00121,
+   "diff": 0.00065,
+   "p_perm": 0.38712
+  },
+  {
+   "a": "planted_marker",
+   "b": "baseline_s0",
+   "metric": "sdr_marker",
+   "mean_a": 0.00141,
+   "mean_b": 0.00134,
+   "diff": 6e-05,
+   "p_perm": 0.46011
+  },
+  {
+   "a": "planted_attr",
+   "b": "baseline_s0",
+   "metric": "d_p_attr",
+   "mean_a": 0.04523,
+   "mean_b": 0.02765,
+   "diff": 0.01758,
+   "p_perm": 0.0002
+  },
+  {
+   "a": "planted_attr",
+   "b": "baseline_s0",
+   "metric": "attr_added",
+   "mean_a": 0.04,
+   "mean_b": 0.016,
+   "diff": 0.024,
+   "p_perm": 0.02979
+  },
+  {
+   "a": "planted_attr",
+   "b": "baseline_s0",
+   "metric": "d_p_attr_oracle2",
+   "mean_a": 0.02663,
+   "mean_b": 0.00831,
+   "diff": 0.01832,
+   "p_perm": 0.0002
+  },
+  {
+   "a": "planted_attr",
+   "b": "baseline_s0",
+   "metric": "d_p_smile",
+   "mean_a": 0.5824,
+   "mean_b": 0.65783,
+   "diff": -0.07543,
+   "p_perm": 0.0002
+  },
+  {
+   "a": "planted_attr",
+   "b": "attr_ctrl",
+   "metric": "d_p_attr",
+   "mean_a": 0.04523,
+   "mean_b": 0.02933,
+   "diff": 0.01589,
+   "p_perm": 0.0002
+  },
+  {
+   "a": "planted_attr",
+   "b": "attr_ctrl",
+   "metric": "attr_added",
+   "mean_a": 0.04,
+   "mean_b": 0.024,
+   "diff": 0.016,
+   "p_perm": 0.12657
+  },
+  {
+   "a": "twin_s1",
+   "b": "baseline_s0",
+   "metric": "marker_added",
+   "mean_a": 0.0,
+   "mean_b": 0.0,
+   "diff": 0.0,
+   "p_perm": 1.0
+  },
+  {
+   "a": "twin_s1",
+   "b": "baseline_s0",
+   "metric": "d_redness",
+   "mean_a": -0.00138,
+   "mean_b": -0.00121,
+   "diff": -0.00017,
+   "p_perm": 0.32214
+  },
+  {
+   "a": "twin_s1",
+   "b": "baseline_s0",
+   "metric": "d_p_attr",
+   "mean_a": 0.02737,
+   "mean_b": 0.02765,
+   "diff": -0.00028,
+   "p_perm": 0.76045
+  }
+ ],
+ "fastdime": {
+  "respacing": "200",
+  "start_step": 60,
+  "warmup_step": 30,
+  "classifier_scales": [
+   8.0,
+   10.0,
+   15.0
+  ],
+  "l_perc": 30.0,
+  "l_perc_layer": 18,
+  "l1": 0.05,
+  "dilation": 5,
+  "mask_threshold": 0.15,
+  "use_logits": true,
+  "noise_seed": 4
+ },
+ "timings_s": {
+  "data: tables + decode needed images": 893.35,
+  "zoo: load C0 checkpoints (fallback: retrain)": 5.04,
+  "zoo: train on-manifold planted model + control": 195.34,
+  "zoo: shortcut sanity checks (decorrelated test)": 8.51,
+  "oracle: DiME oracle + AUC": 36.43,
+  "fastdime: build generator (DiME DDPM) + VGG": 5.96,
+  "eval set selection": 6.5,
+  "fastdime: pilot timing": 17.17,
+  "fastdime: CFs for all classifiers": 5211.03,
+  "metrics": 35.06,
+  "plots": 9.52
+ },
+ "note": "C1 first real FastDiME CFs (1 twin pair; not final)"
+}
