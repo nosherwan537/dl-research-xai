@@ -6,7 +6,7 @@
 <style>
 /* VOICE work: a lab status board for a 3-person team and their supervisor
    IDEA the planted 8x8 red marker square: red always means "the shortcut", squares mark chunk status
-   PICTURE overview: C0..C6 stepper of squares; C0 tab: accuracy dumbbells, SDR and S dot+CI charts on log axes
+   PICTURE overview: C0..C6 stepper of squares; C0 tab: accuracy dumbbells, SDR and S dot+CI charts on log axes; C2 tab: S ladder on a log axis, keep-vs-create bars
    COLOUR white / ink #101418, baseline blue, marker red as the sharp accent, amber for random; yellow slab behind the gate verdict only; night #101418
    TYPE Manrope 800 display + Manrope text
    LAYOUT title + finding left, key figures right; sticky tabs; on phone: title, figures, tabs stacked */
@@ -54,7 +54,7 @@ p{margin:0 0 10px;max-width:68ch}
 /* stepper */
 .step{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;margin:8px 0 4px}
 .step::before{content:"";position:absolute;left:calc(100%/14);right:calc(100%/14);top:21px;height:2px;background:var(--rule)}
-.step .fill{position:absolute;left:calc(100%/14);top:21px;height:2px;background:var(--ink);width:calc(200%/7)}
+.step .fill{position:absolute;left:calc(100%/14);top:21px;height:2px;background:var(--ink);width:calc(300%/7)}
 .node{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .sq{width:44px;height:44px;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--bg);border:2px solid var(--rule);color:var(--mute)}
 .done .sq{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -72,6 +72,11 @@ p{margin:0 0 10px;max-width:68ch}
 .pill.now{color:var(--red)}
 .pill.now i{background:var(--red);border-color:var(--red)}
 .pill.up{color:var(--mute)}
+.hold .sq{border-style:dashed;border-color:var(--ink);color:var(--ink)}
+.hold small{color:var(--ink);font-weight:600}
+.pill.hold{color:var(--ink)}
+.pill.hold i{border-style:dashed;border-color:var(--ink)}
+.dbh{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 0;padding-bottom:2px;border-bottom:1px solid var(--rule)}
 .verdict{background:var(--slab);color:var(--slabink);padding:1px 6px;font-weight:700}
 .arms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
 .arms div{border-top:1px solid var(--rule);padding-top:12px}
@@ -175,14 +180,14 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
  <div class="wrap head">
   <div>
    <h1><span class="mk" aria-hidden="true"></span>Gap C Progress</h1>
-   <p class="lede">C1 passed on 8 Dec 2026: FastDiME flips every classifier, but always by adding a smile. It never paints the red marker the planted model relies on. C2 now tests whether the generator simply cannot draw it.</p>
-   <div class="links"><a href="https://github.com/nosherwan537/dl-research-xai">GitHub repo</a><span>private</span><a href="https://www.kaggle.com/code/nosherwantahir/classifier-swap-sanity-check">Kaggle notebook</a><span>Updated 8 Dec 2026</span></div>
+   <p class="lede">C2 passed on 9 Dec 2026: FastDiME does listen to the classifier, and its blond edits grow with the strength of the blond shortcut. It never paints the red marker because it can't: even a classifier that only looks at the marker gets it in 2% of counterfactuals. C3 is paused for team review.</p>
+   <div class="links"><a href="https://github.com/nosherwan537/dl-research-xai">GitHub repo</a><span>private</span><a href="https://github.com/nosherwan537/dl-research-xai/blob/main/research/milestones/c2/RESULTS.md">C2 write-up</a><a href="https://www.kaggle.com/code/nosherwantahir/classifier-swap-sanity-check">Kaggle notebook</a><span>Updated 9 Dec 2026</span></div>
   </div>
   <div class="kf">
-   <div><b>2 of 7</b><span>chunks passed</span></div>
-   <div><b>99.6%</b><span>baseline counterfactual validity</span></div>
-   <div class="warn"><b>0%</b><span>counterfactuals that paint the marker</span></div>
-   <div><b>107 min</b><span>C1 T4 run, 87 spent on FastDiME</span></div>
+   <div><b>3 of 7</b><span>chunks passed</span></div>
+   <div><b>1.73</b><span>S for the strongest blond shortcut (twins = 1)</span></div>
+   <div class="warn"><b>2%</b><span>marker painted, even when it is the only way to flip</span></div>
+   <div><b>3.6 h</b><span>C2 run on two Kaggle T4 GPUs</span></div>
   </div>
  </div>
 </header>
@@ -191,8 +196,9 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
  <button role="tab" id="t-overview" aria-controls="overview">Overview</button>
  <button role="tab" id="t-c0" aria-controls="c0">C0 results</button>
  <button role="tab" id="t-c1" aria-controls="c1">C1 results</button>
+ <button role="tab" id="t-c2" aria-controls="c2">C2 results</button>
  <button role="tab" id="t-findings" aria-controls="findings">Findings</button>
- <button role="tab" id="t-next" aria-controls="next">Next: C2</button>
+ <button role="tab" id="t-next" aria-controls="next">Next: C3</button>
  <button role="tab" id="t-terms" aria-controls="terms">Terms</button>
 </div></div></nav>
 
@@ -365,10 +371,118 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
  </div>
 </section>
 
+<section role="tabpanel" id="c2" aria-labelledby="t-c2" hidden>
+ <div>
+  <h2>FastDiME listens to the classifier, but it cannot draw the marker</h2>
+  <p>C2 put 13 trained and 8 randomised classifiers under the same generator, with the same noise, on C1's 250 faces. Five <button class="term" data-t="twin">seed twins</button> give ten equivalent pairs, so <button class="term" data-t="s">S</button> now has a real denominator. Every comparison uses the <button class="term" data-t="attrib">classifier-attributable edit δ</button>, not the raw difference map.</p>
+  <p class="note"><i aria-hidden="true"></i><span>Gate passed 4 of 4. One generator setting: <button class="term" data-t="tau">τ</button> = 60 of 200. Randomised classifiers are supporting evidence only.</span></p>
+ </div>
+ <div class="tiles">
+  <div class="tile"><b>≥97.2%</b><div class="l">Twin agreement</div><div class="s">5 seed twins, 10 pairs, 4,000 test images</div></div>
+  <div class="tile w"><b>0.98–1.02</b><div class="l"><button class="term" data-t="placebo">Placebo S</button></div><div class="s">Each twin held out as "different". Every CI covers 1.</div></div>
+  <div class="tile red"><b>1.73</b><div class="l">S, blond shortcut <button class="term" data-t="rho">ρ</button> = 1.0</div><div class="s">95% CI 1.67–1.80</div></div>
+  <div class="tile red"><b>2%</b><div class="l">Marker painted, marker-only classifier</div><div class="s">It can be flipped only 6.8% of the time</div></div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>Edits move with the classifier: twins sit at 1, shortcuts above, randomised copies highest</h3>
+   <p class="sub">S on δ maps (cosine), log scale, 95% bootstrap CI. Dashed line: S = 1. Every family differs from the twins (<button class="term" data-t="holm">p_holm</button> ≤ 0.0032).</p>
+   <div class="legend"><span><i style="background:var(--mute)"></i>placebo</span><span><i style="background:var(--blue)"></i>control</span><span><i style="background:var(--red)"></i>planted shortcut</span><span><i style="background:var(--ink)"></i><button class="term" data-t="single">single-cause</button></span><span><i style="background:var(--amber)"></i>randomised</span></div>
+   <div class="fig" id="c2s" style="min-height:560px"></div>
+  </div>
+  <div class="panel">
+   <h3>On raw maps, a run with no classifier at all already scores S = 1.73</h3>
+   <p class="sub">The same S on raw |x′ − x| maps. Re-drawing by the generator dominates them, so a no-classifier run looks as "different" as the blond shortcut. Subtracting the <button class="term" data-t="nullb">null run</button> with identical noise removes that shared re-drawing.</p>
+   <div class="fig" id="c2raw" style="min-height:230px"></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px">
+    <div class="tile"><b>0</b><div class="s">mean |Δ| when the null is re-run on the other GPU</div></div>
+    <div class="tile"><b>Identical</b><div class="s">C2's counterfactuals for C1's guides, bit for bit</div></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>Blond edits grow with the shortcut, up to what a blond-only classifier gets</h3>
+   <p class="sub">Increase in the oracle's blond probability on δ, mean with 95% CI. Dashed line: the blond-only classifier (+0.041). Each planted model beats its matched ρ = 0.5 control (p_holm 0.0014); a second oracle agrees.</p>
+   <div class="db" id="c2bl"></div>
+  </div>
+  <div class="panel">
+   <h3>The generator can keep the marker or blond hair, but FastDiME cannot create either</h3>
+   <p class="sub"><b>Kept:</b> paste the marker (or start from a blond face), noise to step τ and re-draw with no classifier. <b>Created:</b> share of counterfactuals that add the cue when guided by a <button class="term" data-t="single">single-cause classifier</button>. 95% CI.</p>
+   <div class="dbh">Red marker</div>
+   <div class="db" id="c2rm"></div>
+   <div class="dbh">Blond hair</div>
+   <div class="db" id="c2rb"></div>
+  </div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>Without its <button class="term" data-t="mask">mask</button>, FastDiME edits more and adds more blond, but still no marker</h3>
+   <p class="sub">150 images with the mask switched off.</p>
+   <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="tile w"><b>0.031 → 0.042</b><div class="s">edit size (L1)</div></div>
+    <div class="tile red"><b>+0.006</b><div class="s">extra blond effect, p_holm 0.0006</div></div>
+    <div class="tile red"><b>0%</b><div class="s">marker added</div></div>
+   </div>
+  </div>
+  <div class="panel">
+   <h3>FastDiME took 95% of C2's run time</h3>
+   <p class="sub">48 tasks over two Kaggle T4s, 3.6 h. Decoding training images (25 min) ran alongside. The first run ran out of GPU memory in its metrics step, so the metrics were recomputed from its saved counterfactuals in a separate 10-minute run.</p>
+   <div class="time" id="tbar4"></div>
+   <div class="tlist" id="tlist4"></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>Figures from the notebook</h3>
+  <div class="shots">
+   <figure class="wide"><img src="c2_cf_compare.png" alt="Six test faces through every guide: the original, the null run with its raw map, then each guide's counterfactual next to its classifier-attributable map" loading="lazy"><figcaption>Six faces through every guide: x, the null run and its raw map, then each guide's counterfactual with its δ map. Twins and shortcut models edit the mouth; the marker-only, cascade and random guides leave δ almost empty. The cyan box is where the marker would go.</figcaption></figure>
+   <figure><img src="c2_renderability.png" alt="Six faces with a pasted red marker: it survives re-drawing at tau 20, 40 and 60 and the null run; under the marker-only and blond-only guides the corner box is empty" loading="lazy"><figcaption>A pasted marker survives re-drawing at τ 20, 40 and 60 and in the null run. Guided by the marker-only and blond-only classifiers (last two columns), the box stays empty and hair barely changes.</figcaption></figure>
+   <figure><img src="c2_grid_marker_det.png" alt="Eight faces guided by the marker-only classifier: raw difference maps full of texture, classifier-attributable maps nearly black, no marker" loading="lazy"><figcaption>Marker-only guide. The raw maps (row 3) are full of re-drawing texture; δ (row 4) is almost empty and nothing appears in the box.</figcaption></figure>
+   <figure><img src="c2_grid_blond_r1.png" alt="Eight faces guided by the blond-planted rho 1.0 classifier: mouths turn up, delta maps light up around mouth and hair" loading="lazy"><figcaption>Blond-planted ρ = 1.0 guide. Mouths turn up; δ also touches the hair, but hair keeps its colour.</figcaption></figure>
+   <figure><img src="c2_grid_blond_clf.png" alt="Eight faces guided by the blond-only classifier: one man's hair turns light, the rest change subtly" loading="lazy"><figcaption>Blond-only guide. One face gets lighter hair; the rest flip through subtle changes, which is why blond is created only 4.4% of the time.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
 <section role="tabpanel" id="findings" aria-labelledby="t-findings" hidden>
  <div>
-  <h2>What C1 suggests</h2>
-  <p class="note"><i aria-hidden="true"></i>Preliminary: one run, one twin pair. C2 is built to confirm or overturn these.</p>
+  <h2>What C2 established</h2>
+  <p class="note"><i aria-hidden="true"></i>One generator, one FastDiME setting. C3 tests whether other methods behave differently.</p>
+ </div>
+ <div class="finds">
+  <div class="fd">
+   <div><div class="tag r"><i></i>Answers C1's caveat</div><h3>The marker is missing because FastDiME can't draw it, not because it ignores the classifier</h3><p>A classifier that can only flip through the marker gets it in 2% of counterfactuals and is flipped just 6.8% of the time. Yet the generator keeps a pasted marker through re-drawing in 89–100% of images. So the marker arm cannot judge FastDiME; it can only judge methods able to paint it.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile red"><b>2%</b><div class="s">marker created, marker-only classifier</div></div>
+    <div class="tile"><b>89%</b><div class="s">pasted marker kept at τ = 60</div></div>
+   </div>
+  </div>
+  <div class="fd">
+   <div><div class="tag r"><i></i>Blond shortcut</div><h3>Blond edits grow with the shortcut, as far as FastDiME can render blond</h3><p>The blond increase rises 0.039, 0.048, 0.060 as ρ goes 0.95, 0.99, 1.0, against about 0.021–0.023 for matched controls (p_holm 0.0014; a second oracle agrees). A classifier that looks only at hair colour gets +0.041. Relative to what FastDiME can draw, the shortcut is fully reflected.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile red"><b>+0.060</b><div class="s">blond increase, ρ = 1.0</div></div>
+    <div class="tile"><b>+0.041</b><div class="s">blond increase, blond-only classifier</div></div>
+   </div>
+  </div>
+  <div class="fd">
+   <div><div class="tag"><i></i>Method</div><h3>Seed twins plus null subtraction make S trustworthy</h3><p>Holding out each twin gives S of 0.98–1.02, and C2 reproduces C1's counterfactuals bit for bit. On raw difference maps a run with no classifier scores S = 1.73. On δ the shared re-drawing cancels, and the ordering is the one a faithful method should show: twins, then controls, then shortcuts graded by ρ, then single-cause and random classifiers.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile w"><b>0.98–1.02</b><div class="s">placebo S on δ</div></div>
+    <div class="tile red"><b>1.73</b><div class="s">S of no classifier, raw maps</div></div>
+   </div>
+  </div>
+  <div class="fd">
+   <div><div class="tag"><i></i>For the paper</div><h3>A planted-shortcut check must first show the method can draw the shortcut</h3><p>Without the renderability controls, C1's 0% marker rate would have been reported as unfaithfulness. FastDiME's mask trims part of the blond effect (+0.006 without it, p_holm 0.0006) but is not why the marker is missing.</p></div>
+   <div class="gate"><h3>What changes for C3</h3><p style="margin:0">Each method's shortcut arms are read against its own renderability controls, using the creation rate rather than the survival rate.</p></div>
+  </div>
+ </div>
+ <div>
+  <h2>What C1 suggested</h2>
+  <p class="note"><i aria-hidden="true"></i>Preliminary: one run, one twin pair. C2 confirmed the smile and blond results and answered the caveat.</p>
  </div>
  <div class="finds">
   <div class="fd">
@@ -393,8 +507,8 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
    </div>
   </div>
   <div class="fd">
-   <div><div class="tag r"><i></i>Caveat</div><h3>We cannot yet tell "won't" from "can't"</h3><p>A DDPM trained on clean faces may simply be unable to draw a solid red square in a corner. If so, 0% marker added says nothing about whether FastDiME listens to the classifier.</p></div>
-   <div class="gate"><h3>What C2 adds</h3><p style="margin:0"><button class="term" data-t="render">Renderability controls</button>: classifiers that can only flip via the marker, or only via blond hair. If FastDiME still cannot add the marker for them, the marker arm is uninformative for this generator.</p></div>
+   <div><div class="tag r"><i></i>Caveat, now answered</div><h3>We could not yet tell "won't" from "can't"</h3><p>A DDPM trained on clean faces may simply be unable to draw a solid red square in a corner. If so, 0% marker added says nothing about whether FastDiME listens to the classifier.</p></div>
+   <div class="gate"><h3>What C2 found</h3><p style="margin:0"><button class="term" data-t="render">Renderability controls</button> say "can't": the marker-only classifier gets the marker in 2% of counterfactuals. For FastDiME on this generator the marker arm is uninformative.</p></div>
   </div>
  </div>
  <h2>Four things C0 taught us</h2>
@@ -426,18 +540,18 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
 
 <section role="tabpanel" id="next" aria-labelledby="t-next" hidden>
  <div>
-  <h2>C2: a proper S, and controls that separate "won't" from "can't"</h2>
-  <p>C1 showed that FastDiME does not paint the marker. C2 finds out whether that is the method ignoring the classifier or the generator being unable to draw it, and gives S a real denominator.</p>
+  <h2>C3: ACE and DiME, each read against what it can draw</h2>
+  <p>C2 showed that a planted-shortcut test only works for a method that can paint the shortcut. C3 runs two more methods through the same classifiers. ACE attacks in pixel space and may be able to paint the marker; DiME shares FastDiME's noise level and losses and will probably hit the same limit.</p>
+  <p class="note"><i aria-hidden="true"></i>Paused for team review. The draft design is in research/milestones/c3/DESIGN.md; no C3 compute has run.</p>
  </div>
  <ol class="plan">
-  <li><div><h3>Four seed twins, six equivalent pairs</h3><p>C1 had one twin pair, so the denominator of <button class="term" data-t="s">S</button> was a single estimate. Four twins give six pairs and an S whose CI reflects twin-to-twin spread.</p></div></li>
-  <li><div><h3>Classifier-attributable edits</h3><p>Take x<sub>cf</sub> − x<sub>null</sub> with identical noise, so the generator's re-drawing cancels and what remains is due to the classifier. Recompute S, SDR and the marker checks on it.</p></div></li>
-  <li><div><h3>Renderability controls</h3><p>Pure-shortcut classifiers that can only flip via the marker, or only via blond hair. If FastDiME still cannot add the marker when that is the only way to flip, the marker arm is uninformative for this generator.</p></div></li>
-  <li><div><h3>Stronger blond shortcut</h3><p>Retrain the blond-planted model at ρ = 0.99 and ρ = 1.0 to see whether blond edits grow with reliance.</p></div></li>
-  <li><div><h3>Mask ablation</h3><p>Run FastDiME with its self-optimised <button class="term" data-t="mask">mask</button> on and off. The mask may be clipping edits away from the corner.</p></div></li>
-  <li><div><h3>Cascade randomisation and a random model at scale</h3><p>The randomisation arm on all 250 images, still reported as supporting evidence next to Arm 1 with logit scale.</p></div></li>
+  <li><div><h3>ACE on the C2 classifiers</h3><p>ACE's own CelebA settings: 50-step respacing, 5 noise steps, 50 pixel-space attack iterations, inpainting at 0.15. Its null run uses the same mask and noise with no classifier. Target 150 images, at least 60.</p></div></li>
+  <li><div><h3>DiME on a subset</h3><p>DiME's own settings: 200 steps, τ = 60, guidance 8, 10 or 15. About 1,800 generator calls per image, so 50 images, at least 24.</p></div></li>
+  <li><div><h3>Same classifiers, same controls</h3><p>Load C2's models and counterfactuals from the frozen Kaggle dataset, and run the marker-only and blond-only <button class="term" data-t="single">single-cause classifiers</button> for every method.</p></div></li>
+  <li><div><h3>Oracle attribute vectors</h3><p>Describe each edit by the oracle's 40 attributes (those with AUC ≥ 0.75) so methods can be compared in attribute space as well as pixels.</p></div></li>
+  <li><div><h3>Compare the three methods</h3><p>S for FastDiME, ACE and DiME on the same images, with paired bootstrap CIs for the differences, <button class="term" data-t="holm">Holm-corrected</button>.</p></div></li>
  </ol>
- <div class="gate"><h3>C2 gate</h3><p style="margin:0">S with 95% CIs over six equivalent pairs, and a clear verdict from the renderability controls on whether this generator can paint the marker and blond hair.</p></div>
+ <div class="gate"><h3>C3 gate (draft)</h3><p style="margin:0">Both methods run for at least 4 seed twins and the planted arms; every placebo S lies between 0.8 and 1.25; S has finite 95% CIs on pixel and attribute distances; and the three-method comparison runs with paired CIs.</p></div>
 </section>
 
 <section role="tabpanel" id="terms" aria-labelledby="t-terms" hidden>
@@ -459,8 +573,13 @@ const G={
  s:["Sensitivity ratio S","Mean edit distance between functionally different classifiers divided by the mean between seed twins. S ≈ 1: the method ignores the classifier. S ≫ 1: it listens."],
  validity:["Validity","Share of counterfactuals that the classifier being explained actually assigns to the target class. For the null run it is the share that flip by chance."],
  nullb:["Null baseline","FastDiME run with no classifier gradient, using the same noise per image. It shows what the generator changes on its own."],
- render:["Renderability control","A classifier that can only flip through one cue (the marker, or blond hair). If FastDiME cannot add that cue even then, the generator cannot draw it, and missing it is not evidence about faithfulness."],
- attrib:["Classifier-attributable edit","x_cf minus x_null with identical noise: the part of the edit that exists only because a classifier guided it."],
+ render:["Renderability control","A check of whether a method can draw a cue at all. Keep: paste the cue, re-draw with no classifier, and see if it survives. Create: guided by a classifier that can only flip through the cue, does the method add it? Only creation speaks to faithfulness."],
+ attrib:["Classifier-attributable edit (δ)","x_cf minus x_null with identical noise: the part of the edit that exists only because a classifier guided it."],
+ placebo:["Placebo S","Treat one seed twin as if it were a different classifier and compute S against the others. It should come out at 1; anything else means the measurement itself is biased."],
+ rho:["ρ (shortcut strength)","The share of training images in which the shortcut cue agrees with the Smiling label. 0.5 means no link; 1.0 means the cue always agrees."],
+ single:["Single-cause classifier","A classifier trained to respond to one cue only: the marker-only model flips only when the marker appears, the blond-only model only when hair turns blond. Used as renderability controls."],
+ tau:["τ (noise level)","How far the image is noised before it is re-drawn: step 60 of 200 here. A higher τ allows bigger edits but keeps less of the original face."],
+ holm:["Holm correction","Adjusts p-values when many tests are run together, so the chance of any false alarm stays at 5%. Reported as p_holm."],
  mask:["Mask (FastDiME)","FastDiME's self-optimised mask: pixels whose change stays under a threshold (0.15, 5 px dilation) are reset to the original, so edits stay local."],
  oracle:["Oracle","An independent 40-attribute classifier used to describe what a counterfactual changed (hair, glasses, mouth …), trained on data disjoint from the zoo."],
  ddpm:["DDPM","Denoising diffusion probabilistic model: the image generator that DiME, ACE and FastDiME use to keep edits looking like real faces."],
@@ -468,7 +587,7 @@ const G={
  ci:["CI / bootstrap","95% confidence interval from 2,000 resamples of the test images with replacement. Non-overlapping intervals mean a difference we can trust."],
  gen:["Generator prior","What the diffusion model believes faces look like. If it dominates, the 'explanation' reflects the generator rather than the classifier."]
 };
-const order=["vce","cf","planted","twin","cascade","sdr","s","validity","nullb","attrib","render","mask","oracle","ddpm","fastdime","ci","gen"];
+const order=["vce","cf","planted","rho","twin","cascade","sdr","s","placebo","validity","nullb","attrib","render","single","mask","tau","oracle","ddpm","fastdime","ci","holm","gen"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 $("gloss").innerHTML=order.map(k=>`<dt id="g-${k}">${esc(G[k][0])}</dt><dd><p>${esc(G[k][1])}</p></dd>`).join("");
@@ -494,8 +613,8 @@ addEventListener("hashchange",()=>sel(location.hash.slice(1)));
 const CH=[
  ["C0","Real-CelebA pipeline","Baseline ≥90% Smiling accuracy; planted model relies on the marker","done","Passed 8 Dec 2026"],
  ["C1","First real counterfactuals","FastDiME on the DiME generator, 7 guides, 250 images. Validity ≥80% (met: 99.6 / 83.6 / 98.4%); shortcut measurable","done","Passed 8 Dec 2026"],
- ["C2","Proper S + renderability controls","4 seed twins (6 pairs) for S with CIs; null-subtracted edits; verdict on whether the generator can paint the marker","now","In progress"],
- ["C3","ACE, DiME, oracle vectors","ACE, DiME on a subset, oracle attribute-change vectors","up","Upcoming"],
+ ["C2","Proper S + renderability controls","5 seed twins (10 pairs) for S with CIs; null-subtracted edits; verdict on whether FastDiME can paint the marker (met: placebo S 0.98–1.02; marker not creatable)","done","Passed 9 Dec 2026"],
+ ["C3","ACE, DiME, oracle vectors","ACE and DiME through the same classifiers, each read against its own renderability controls","hold","Paused for team review"],
  ["C4","256 px zoo, LDCE, TIME","All 5 methods produce counterfactuals","up","Upcoming"],
  ["C5","Full runs + stats","Ablations and significance tests. Gate: results frozen","up","Upcoming"],
  ["C6","Paper draft","Workshop draft reviewed by all three members","up","Upcoming"]];
@@ -566,6 +685,29 @@ ciRows("c1l1",[["b",.0309,.0297,.0321],["t",.0310,.0298,.0322],["m",.0309,.0297,
 const TM3=[["FastDiME, 7 guides",5211.03],["Data load + decode",893.35],["Train blond-planted + control",195.34],["Oracle + AUC",36.43],["Metrics",35.06],["Pilot timing",17.17],["Other",35.53]];
 $("tbar3").innerHTML=TM3.map((t,i)=>`<div class="${i?"":"dec"}" style="flex:${t[1]}" data-tip="${t[0]}: ${mm(t[1])}"></div>`).join("");
 $("tlist3").innerHTML=TM3.map(t=>`<span>${t[0]}<b>${mm(t[1])}</b></span>`).join("");
+
+/* C2 charts (run1: sensitivity.csv clf_cosine + raw_cosine, summary_ci.csv, recon_summary.csv, timings*.csv) */
+const mk=(rows,c)=>rows.map(r=>({label:r[0],v:r[1],lo:r[2],hi:r[3],c,hl:!!r[4]}));
+const r2=v=>v.toFixed(2);
+logChart("c2s",[
+ {name:"Placebo: one twin treated as different",rows:mk([["Twin s0",1.00,.97,1.03],["Twin s1",.98,.96,1.01],["Twin s2",.99,.96,1.01],["Twin s3",1.02,.99,1.05],["Twin s4",1.01,.98,1.05]],"var(--mute)")},
+ {name:"Same task, other training data (ρ = 0.5)",rows:mk([["Control 1",1.27,1.24,1.31],["Control 2",1.36,1.32,1.40]],"var(--blue)")},
+ {name:"Blond shortcut",rows:mk([["ρ = 0.95",1.45,1.41,1.50],["ρ = 0.99",1.54,1.48,1.59],["ρ = 1.0",1.73,1.67,1.80,1]],"var(--red)")},
+ {name:"Marker shortcut",rows:mk([["ρ = 0.99",1.71,1.64,1.79,1]],"var(--red)")},
+ {name:"Single-cause classifiers",rows:mk([["Blond only",3.06,2.91,3.22],["Marker only",3.94,3.75,4.15]],"var(--ink)")},
+ {name:"Randomised (supporting only)",rows:mk([["Cascade: fc",3.27,3.05,3.51],["Cascade: layer4",3.69,3.44,3.95],["Cascade: stem",4.10,3.83,4.39],["Random init",4.14,3.86,4.43],["Random, scaled",3.54,3.30,3.80]],"var(--amber)")}
+],[.8,6],[1,1.5,2,3,5],[1],r2);
+logChart("c2raw",[{name:"Raw |x′ − x| maps, cosine",rows:[
+ ...mk([["Twin held out",.93,.86,1.03]],"var(--mute)"),...mk([["No classifier",1.73,1.57,1.92,1]],"var(--ink)"),...mk([["Control 1",1.37,1.24,1.53]],"var(--blue)"),
+ ...mk([["Blond ρ = 0.95",1.63,1.47,1.82],["Blond ρ = 1.0",2.20,1.96,2.47],["Marker ρ = 0.99",3.10,2.71,3.59]],"var(--red)")]}],[.8,6],[1,1.5,2,3,5],[1],r2);
+ciRows("c2bl",[["b",.0226,.0182,.0273],["c1",.0233,.0186,.0282],["c2",.0209,.0168,.0251],["r95",.0387,.0316,.0461],["r99",.0475,.0391,.0559],["r1",.0601,.0506,.0698],["bo",.0407,.0338,.0478]],
+ {min:0,max:.08,ref:.0407,names:{b:"Baseline",c1:"Control 1",c2:"Control 2",r95:"Blond ρ = 0.95",r99:"Blond ρ = 0.99",r1:"Blond ρ = 1.0",bo:"Blond only"},hl:["r95","r99","r1"],fmt:sg,ticks:[0,.02,.04,.06,.08],tf:v=>v?v.toFixed(2):"0"});
+const RO={min:0,max:1,bar:true,hl:["c"],fmt:p1,ticks:[0,.5,1],tf:p0,names:{k20:"Kept, τ 20",k40:"Kept, τ 40",k60:"Kept, τ 60",c:"Created"}};
+ciRows("c2rm",[["k20",1,1,1],["k40",1,1,1],["k60",.888,.848,.924],["c",.02,.004,.04]],RO);
+ciRows("c2rb",[["k60",.85,.78,.92],["c",.044,.02,.072]],RO);
+const TM4=[["FastDiME, 48 tasks",12858.14],["Metrics (recovery run)",584.4],["Data load + test decode",73.92],["Setup + pilot",35.6],["Oracle + AUC",29.25]];
+$("tbar4").innerHTML=TM4.map((t,i)=>`<div class="${i?"":"dec"}" style="flex:${t[1]}" data-tip="${t[0]}: ${mm(t[1])}"></div>`).join("");
+$("tlist4").innerHTML=TM4.map(t=>`<span>${t[0]}<b>${mm(t[1])}</b></span>`).join("");
 
 sel(location.hash.slice(1)||"overview");
 }
