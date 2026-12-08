@@ -45,13 +45,16 @@
 # ## 1. Setup (owner: M3)
 
 # %%
-import os, sys, io, subprocess, time, math, copy, random, json, itertools, warnings, hashlib, platform, threading, traceback
+import os, sys, io, gc, shutil, subprocess, time, math, copy, random, json, itertools, warnings, hashlib, platform, threading, traceback
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")   # deterministic cuBLAS (must precede CUDA init)
 from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from contextlib import contextmanager
 
 RUN_MODE = os.environ.get("RUN_MODE", "kaggle")
+# METRICS_ONLY=1: generate nothing; reuse every arm's CFs from an attached C2 output (results/cf/<arm>.pt) and recompute the
+# metrics. Used for run1's recovery: all 48 tasks finished, then the metrics cell hit a CUDA OOM on GPU 0.
+METRICS_ONLY = os.environ.get("METRICS_ONLY", "0") == "1"
 assert RUN_MODE in ("smoke", "kaggle"), RUN_MODE
 ON_KAGGLE = Path("/kaggle/input").exists() and Path("/kaggle/working").exists()
 WORK_DIR = Path(os.environ.get("WORK_DIR", "/kaggle/working" if ON_KAGGLE else "kaggle_working_c2")).resolve()
@@ -109,6 +112,14 @@ def machine_info() -> dict:
     return info
 
 MACHINE = machine_info()
+
+
+def cuda_mem() -> str:
+    if not torch.cuda.is_available():
+        return "cpu"
+    return " ".join(f"cuda:{i} alloc={torch.cuda.memory_allocated(i) / 2**30:.2f}G res={torch.cuda.memory_reserved(i) / 2**30:.2f}G"
+                    for i in range(torch.cuda.device_count()))
+
 print(json.dumps(MACHINE))
 
 # %%
@@ -685,6 +696,9 @@ def train_classifier(name, split, meta, seed, device, marker_flags=None, labels=
         log(f"  [{name}] epoch {ep + 1}/{epochs} loss={tot / n:.4f} ({time.time() - t0:.0f}s, {device})")
     recalibrate_bn(model, split, Xdev, marker_flags, seed, device)
     del Xdev
+    gc.collect()
+    if device.type == "cuda":
+        torch.cuda.empty_cache()      # run1: GPU-resident training copies (1.5-2.5 GB each) were still held at the metrics step
     torch.save({"fingerprint": fp, "meta": meta, "state_dict": model.state_dict(), "log": tlog}, CKPTS / f"{name}.pt")
     pd.DataFrame(tlog).assign(model=name).to_csv(RESULTS / f"trainlog_{name}.csv", index=False)
     return model.eval()
@@ -762,8 +776,8 @@ with timed("zoo: load C0/C1 checkpoints (sync fallback for missing existing mode
         log("  !! existing checkpoints missing, retraining synchronously:", missing_existing)
         for n in missing_existing:
             zoo[n] = train_spec(n, DEVICES[0]); ZOO_SOURCE[n] = "retrained (C2 fallback)"
-    for n in TO_TRAIN:      # new models that a previous C2 run may have produced
-        if n in FOUND:
+    for n in SPECS:         # every other model found by fingerprint (e.g. a previous C2 run's output); run1 bug: this
+        if n in FOUND and n not in zoo:   # loop iterated TO_TRAIN, which by construction never contains a found model
             zoo[n] = load_ckpt_model(FOUND[n][1], DEVICES[0]); ZOO_SOURCE[n] = f"loaded {FOUND[n][0]}"
 NEW_MODELS = [n for n in SPECS if n not in zoo]
 log("new models to train in background tasks:", NEW_MODELS)
@@ -894,12 +908,27 @@ with timed("oracle: DiME oracle + AUC"):
         p.requires_grad_(False)
 
     @torch.no_grad()
-    def oracle_probs(X, model=None, bs=128):
+    def oracle_probs(X, model=None, bs=64):
+        """Sigmoid oracle scores. On a CUDA OOM the batch is retried at half size, then on the CPU (run1 crashed here)."""
         model = oracle if model is None else model
         dev = next(model.parameters()).device
         out = []
         for i in range(0, len(X), bs):
-            out.append(torch.sigmoid(model(to_float(X[i:i + bs]).to(dev)).float()).cpu())
+            xb = to_float(X[i:i + bs])
+            try:
+                out.append(torch.sigmoid(model(xb.to(dev)).float()).cpu())
+            except torch.OutOfMemoryError:
+                gc.collect(); torch.cuda.empty_cache()
+                log(f"  [oracle] OOM at batch {len(xb)} on {dev}: {cuda_mem()}; retrying in halves, then on CPU")
+                parts = []
+                for h in range(0, len(xb), max(1, len(xb) // 2)):
+                    xh = xb[h:h + max(1, len(xb) // 2)]
+                    try:
+                        parts.append(torch.sigmoid(model(xh.to(dev)).float()).cpu())
+                    except torch.OutOfMemoryError:
+                        gc.collect(); torch.cuda.empty_cache()
+                        parts.append(torch.sigmoid(copy.deepcopy(model).cpu().float()(xh)).float())
+                out.append(torch.cat(parts))
         return torch.cat(out) if out else torch.zeros(0, 40)
 
     o_auc = auc_per_column(oracle_probs(test.X).numpy(), test.attr.numpy())
@@ -1227,7 +1256,7 @@ with timed("eval set (C1's)"):
 
 # %%
 # All synchronous decoding is finished. Start the async decode of every training image the new models need. The pool forks HERE, before any worker thread.
-_need_ids = pd.concat([SPECS[n]["df"] for n in NEW_MODELS]).image_id.drop_duplicates().tolist() if NEW_MODELS else []
+_need_ids = pd.concat([SPECS[n]["df"] for n in NEW_MODELS]).image_id.drop_duplicates().tolist() if (NEW_MODELS and not METRICS_ONLY) else []
 log(f"async decode: {len(_need_ids)} unique training images")
 def _on_decode(ok):
     DECODE_STATE["status"] = "done" if ok else "failed"
@@ -1314,7 +1343,7 @@ with timed("fastdime: pilot timing"):
     def _t1_wall(n):
         return ((t1_units * n + t1_units_fixed) * SPP["value"] * 1.15 * EST_SCALE + train_s_est) / n_w
     N_EVAL = len(EVAL_IDS)
-    while N_EVAL > cfg.n_eval_min and _t1_wall(N_EVAL) > 0.5 * window:
+    while not METRICS_ONLY and N_EVAL > cfg.n_eval_min and _t1_wall(N_EVAL) > 0.5 * window:
         N_EVAL = max(cfg.n_eval_min, (int(N_EVAL * 0.8) // cfg.cf_batch_size) * cfg.cf_batch_size)
     N_SUB = min(cfg.n_sub, N_EVAL)
     PILOT = {"pilot_images": cfg.pilot_n, "pilot_seconds": round(T_PILOT, 2), "passes": np_pil,
@@ -1369,11 +1398,31 @@ def _cf_meta(a, n):
                                                       "l_perc_layer", "l1", "dilation", "mask_threshold", "use_logits", "noise_seed"]}}
 
 
+def _meta_match(m1, m2):
+    """Exact match, except guide_scale (random_scaled's gradient-norm factor) which may differ in the last bits between
+    sessions (GPU nondeterminism): relative tolerance 1e-3."""
+    m1, m2 = dict(m1), dict(m2)
+    g1, g2 = m1.pop("guide_scale", None), m2.pop("guide_scale", None)
+    if json.dumps(m1, default=str) != json.dumps(m2, default=str):
+        return False
+    if g1 is None or g2 is None:
+        return g1 is None and g2 is None
+    return abs(g1 - g2) <= 1e-3 * max(abs(g1), abs(g2), 1e-12)
+
+
 def _try_cached(a, n):
+    """This run's CF file, else (rerun / METRICS_ONLY) a matching one in an attached kernel output, copied into CFDIR so
+    this kernel's output stays self-contained."""
     p = CFDIR / f"{a['name']}.pt"
-    if p.exists():
-        ck = torch.load(p, weights_only=False)
-        if json.dumps(ck["meta"], default=str) == json.dumps(_cf_meta(a, n), default=str):
+    cands = ([p] if p.exists() else []) + [q for q in find_input_files(f"{a['name']}.pt", "cf") if q.parent.parent.name == "results"]
+    for q in cands:
+        try:
+            ck = torch.load(q, weights_only=False)
+        except Exception as e:   # noqa: BLE001
+            log(f"  [cf-cache] cannot read {q}: {e}"); continue
+        if _meta_match(ck["meta"], _cf_meta(a, n)):
+            if q != p:
+                shutil.copyfile(q, p); log(f"  [cf-cache] reused {a['name']} from {q}")
             return ck
     return None
 
@@ -1419,6 +1468,10 @@ def _pick(G: Gen):
                 t.status, t.note = "skipped", f"dependency {t.deps} not available"; continue
             if not all(s == "done" for s in dst):
                 more = True; continue
+            if METRICS_ONLY and t.kind == "train":
+                t.status, t.note = "skipped", "METRICS_ONLY: no training"; continue
+            if METRICS_ONLY and t.kind == "cf" and _try_cached(t.arm, _n_for(t.arm)) is None:
+                t.status, t.note = "skipped", "METRICS_ONLY: no cached CFs"; continue
             if t.kind == "cf":
                 a = t.arm
                 if a["guide"] is not None and a["guide"] not in GUIDES:
@@ -1472,7 +1525,7 @@ def worker(wid: int, G: Gen):
             t.status, t.note = "failed", traceback.format_exc()[-1500:]
             log(f"[worker {wid}] FAILED {t.name}\n{t.note}")
         t.seconds = round(time.time() - t0, 1)
-        log(f"[worker {wid}/{G.device}] END {t.name}: {t.status} in {t.seconds}s")
+        log(f"[worker {wid}/{G.device}] END {t.name}: {t.status} in {t.seconds}s | {cuda_mem()}")
         pd.DataFrame([{k: v for k, v in asdict(x).items() if k != "arm"} for x in TASKS]).to_csv(RESULTS / "tasks.csv", index=False)
 
 # %%
@@ -1482,6 +1535,15 @@ with timed("randomisation: logit/gradient scale"):
     GN_BASE = GUIDES["baseline_s0"].grad_norm(_Xg)
     GN_RAND = GUIDES["random"].grad_norm(_Xg)
     RANDOM_SCALE = GN_BASE / max(GN_RAND, 1e-12)
+    if METRICS_ONLY:      # use the factor the cached random_scaled CFs were generated with
+        for q in find_input_files("random_scaled.pt", "cf"):
+            try:
+                _gs = torch.load(q, weights_only=False)["meta"].get("guide_scale")
+            except Exception:   # noqa: BLE001
+                continue
+            if _gs:
+                log(f"  METRICS_ONLY: random_scaled factor {RANDOM_SCALE:.6g} (recomputed) -> {_gs:.6g} (cached, {q})")
+                RANDOM_SCALE = float(_gs); break
     GUIDES["random_scaled"] = GuidedClassifier("random_scaled", zoo["random"], scale=RANDOM_SCALE)
     log(f"  grad-norm baseline={GN_BASE:.4g} random={GN_RAND:.4g} -> random_scaled factor k={RANDOM_SCALE:.4g}")
 
@@ -1652,6 +1714,16 @@ def matched_null(name):
             out[sel] = cf_float(nn_)[sel]; op[sel] = OP[nn_][sel]
     return out, op
 
+
+log("memory before metrics:", cuda_mem())
+for _g in GENS:            # the generators are not needed any more; free their GPU memory for the metrics
+    _g.unet = None; _g.vgg = None
+for _gc in GUIDES.values():
+    _gc._copies = {k: v for k, v in _gc._copies.items() if k == str(DEVICES[0])}
+gc.collect()
+if torch.cuda.is_available():
+    torch.cuda.empty_cache()
+log("memory after cleanup:", cuda_mem())
 
 with timed("metrics: oracle on all CFs"):
     OP = {}

@@ -11,8 +11,11 @@ HERE = Path(__file__).resolve().parent
 SRC, DST = HERE / "c2_zoo_sensitivity.py", HERE.parent / "c2_zoo_sensitivity.ipynb"
 
 
-def build():
+def build(dst=DST, preset=None):
     text = SRC.read_text()
+    if preset:   # e.g. {"METRICS_ONLY": "1"}: injected before RUN_MODE is read
+        inj = "".join(f'os.environ.setdefault("{k}", "{v}")\n' for k, v in preset.items())
+        text = text.replace('RUN_MODE = os.environ.get("RUN_MODE", "kaggle")', inj + 'RUN_MODE = os.environ.get("RUN_MODE", "kaggle")', 1)
     cells = []
     for block in re.split(r"^# %%", text, flags=re.M)[1:]:
         header, _, body = block.partition("\n")
@@ -29,9 +32,12 @@ def build():
         cells.append(cell)
     nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                                        "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-    DST.write_text(json.dumps(nb, indent=1) + "\n")
-    print(f"wrote {DST} ({len(cells)} cells)")
+    dst.write_text(json.dumps(nb, indent=1) + "\n")
+    print(f"wrote {dst} ({len(cells)} cells)")
 
 
 if __name__ == "__main__":
+    import sys
     build()
+    if "--metrics-only" in sys.argv:   # recovery kernel: notebooks/kaggle/c2_zoo_sensitivity/metrics_kernel/
+        build(HERE.parent / "metrics_kernel" / "c2_zoo_sensitivity_metrics.ipynb", {"METRICS_ONLY": "1"})
