@@ -8,3 +8,4 @@ notebooks/kaggle/output_run*/
 kaggle_working/
 .gstack/
 notebooks/kaggle/*/output_run*/
+kaggle_working*/

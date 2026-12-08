@@ -1,4 +1,8 @@
-# XAI literature review: T-model split
+# research/
+
+> **Start at the repo [README](../README.md)**: plan, status by chunk, and where every doc lives. This folder holds the plan (`05-project-plan.md`), status (`HANDOFF.md`), per-chunk designs and results (`milestones/`), the progress dashboard (`progress/`) and the literature review below.
+
+## XAI literature review: T-model split
 
 | Member | Vertical (deep) | Horizontal (overview) |
 |---|---|---|
