@@ -1,0 +1,18 @@
+{
+  "id": "nosherwantahir/gapc-c2-zoo-sensitivity",
+  "title": "GapC C2 Zoo Sensitivity",
+  "code_file": "c2_zoo_sensitivity.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "jessicali9530/celeba-dataset"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "nosherwantahir/classifier-swap-sanity-check",
+    "nosherwantahir/gapc-c1-fastdime"
+  ]
+}
