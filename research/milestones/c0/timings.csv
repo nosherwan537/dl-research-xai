@@ -1,0 +1,10 @@
+section,seconds
+data: load + decode splits,2343.25
+zoo: train baseline + twins,204.14
+zoo: train planted,104.37
+zoo: sanity report (test split),55.06
+oracle: train + AUC,40.53
+dime: download + verify weights,15.87
+runner: CFs + metrics,116.1
+plots,4.18
+explainers: grad-cam / occlusion / rise,78.37

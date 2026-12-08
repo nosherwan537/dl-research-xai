@@ -1,0 +1,41 @@
+{
+ "run_mode": "kaggle_quick",
+ "data_source": "celeba",
+ "results_dir": "/kaggle/working/results",
+ "ckpt_dir": "/kaggle/working/checkpoints",
+ "cache_dir": "/tmp/celeba_cache",
+ "image_size": 128,
+ "n_images": 64,
+ "target_attr": "Smiling",
+ "n_train": 50000,
+ "n_val": 5000,
+ "n_test": null,
+ "n_oracle_train": 30000,
+ "rhos": [
+  0.99
+ ],
+ "marker_size": 8,
+ "marker_color": [
+  1.0,
+  0.0,
+  0.0
+ ],
+ "marker_seed": 7,
+ "test_marker_seed": 123,
+ "n_seed_twins": 1,
+ "epochs": 5,
+ "oracle_epochs": 3,
+ "batch_size": 256,
+ "lr": 0.002,
+ "weight_decay": 0.0005,
+ "amp": true,
+ "num_workers": 4,
+ "cf_batch_size": 64,
+ "toy_steps": 30,
+ "dime_weights": true,
+ "rise_masks": 2000,
+ "n_boot": 2000,
+ "n_perm": 5000,
+ "seed": 0,
+ "device": "cuda"
+}

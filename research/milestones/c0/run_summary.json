@@ -1,0 +1,78 @@
+{
+ "run_mode": "kaggle_quick",
+ "data_source": "celeba",
+ "gpu": "Tesla T4",
+ "total_runtime_min": 49.44,
+ "n_train": 50000,
+ "n_test": 19962,
+ "n_cf_images": 64,
+ "test_acc_clean": {
+  "baseline_s0": 0.9268,
+  "twin_s1": 0.9242,
+  "planted_rho0.99": 0.7799
+ },
+ "test_acc_decorrelated": {
+  "baseline_s0": 0.9268,
+  "twin_s1": 0.9246,
+  "planted_rho0.99": 0.7167
+ },
+ "shortcut_gate": {
+  "planted_model": "planted_rho0.99",
+  "gap_pp": 55.74090778827667,
+  "paste_flip_to_smile": 0.7759955525398254,
+  "erase_flip_to_nosmile": 0.6642985343933105,
+  "passes_gap_ge_20pp": true
+ },
+ "sensitivity": {
+  "null_baseline/cosine": "1.000 [1.000, 1.000]",
+  "null_baseline/tv": "1.000 [1.000, 1.000]",
+  "null_baseline/ssim": "1.000 [1.000, 1.000]",
+  "null_baseline/attr_cosine": "1.000 [1.000, 1.000]",
+  "toy_guided/cosine": "1.900 [1.854, 1.948]",
+  "toy_guided/tv": "1.470 [1.441, 1.499]",
+  "toy_guided/ssim": "1.820 [1.737, 1.919]",
+  "toy_guided/attr_cosine": "25.020 [19.583, 33.082]",
+  "pixel_grad/cosine": "4.584 [4.396, 4.805]",
+  "pixel_grad/tv": "2.433 [2.360, 2.512]",
+  "pixel_grad/ssim": "1.086 [1.081, 1.091]",
+  "pixel_grad/attr_cosine": "11.525 [8.707, 15.874]"
+ },
+ "oracle_mean_auc": 0.9146,
+ "oracle_disjoint": true,
+ "dime_check": {
+  "ran": true,
+  "unet_strict_load": "<All keys matched successfully>",
+  "unet_out_shape": [
+   2,
+   6,
+   128,
+   128
+  ],
+  "unet_out_finite": true,
+  "diffusion_steps": 500,
+  "classifier.pth_out_shape": [
+   64,
+   40
+  ],
+  "classifier.pth_smiling_acc_on_eval": 0.9531,
+  "classifier.pth_attr40_acc_on_eval": 0.9016,
+  "oracle.pth_out_shape": [
+   64,
+   40
+  ],
+  "oracle.pth_smiling_acc_on_eval": 0.9375,
+  "oracle.pth_attr40_acc_on_eval": 0.8727
+ },
+ "timings_s": {
+  "data: load + decode splits": 2343.25,
+  "zoo: train baseline + twins": 204.14,
+  "zoo: train planted": 104.37,
+  "zoo: sanity report (test split)": 55.06,
+  "oracle: train + AUC": 40.53,
+  "dime: download + verify weights": 15.87,
+  "runner: CFs + metrics": 116.1,
+  "plots": 4.18,
+  "explainers: grad-cam / occlusion / rise": 78.37
+ },
+ "note": "pipeline check only - not paper results"
+}

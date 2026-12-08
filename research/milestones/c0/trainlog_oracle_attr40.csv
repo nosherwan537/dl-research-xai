@@ -1,0 +1,4 @@
+epoch,loss,seconds,model
+1,0.3375688263734182,11.6,oracle_attr40
+2,0.24528785902659098,23.3,oracle_attr40
+3,0.22050679392814637,35.0,oracle_attr40

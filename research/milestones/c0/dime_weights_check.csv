@@ -1,0 +1,4 @@
+file,bytes,sha256_ok,top_keys,tensors,params_M,first_keys
+ddpm-celeba.pt,420892583,True,492,492,105.2,"time_embed.0.weight, time_embed.0.bias, time_embed.2.weight"
+classifier.pth,84774762,True,3,727,7.08,"feat_extract, classifier, optimizer"
+oracle.pth,285720951,True,3,321,23.83,"feat_extract, classifier, optimizer"
