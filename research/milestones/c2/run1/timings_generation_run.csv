@@ -1,0 +1,12 @@
+section,seconds
+data: tables + decode test set,73.92
+zoo: load C0/C1 checkpoints (sync fallback for missing existing models),1.12
+zoo: cascade + random models,2.51
+oracle: DiME oracle + AUC,29.25
+fastdime: build generators (one per worker device),9.89
+eval set (C1's),3.62
+fastdime: pilot timing,17.7
+randomisation: logit/gradient scale,0.24
+data: async decode of training images (overlapped),1492.44
+fastdime: all arms (multi-GPU scheduler),12858.14
+metrics: oracle on all CFs,0.5

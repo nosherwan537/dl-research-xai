@@ -1,45 +1,43 @@
 # Handoff: Gap C research project
 
-## ▶ CURRENT STATE (2026-12-09): read this first
+## ▶ CURRENT STATE (2026-12-09, 01:15 PKT): read this first
 **Owner's standing instructions:**
 - Run all work on the **personal** Claude account.
 - Work chunk by chunk (C0–C6). After each chunk passes its gate:
   1. Commit and push to `origin main` (private repo; pushing is approved).
   2. Update the progress artifact.
-  3. Report to the owner, then continue straight into the next chunk.
-- Stop only when results are bad or something is blocked. Research the cause thoroughly first, using subagents.
+  3. Report to the owner.
+
+**⏸ PAUSED after C2 (owner, 2026-12-09):** do **not** start or launch C3 until the owner confirms that the teammates are on the same page.
 
 | Chunk | Status | Where |
 |---|---|---|
 | C0 real-CelebA pipeline | ✅ passed | `research/milestones/c0/` |
-| C1 FastDiME on DiME DDPM, 250 images, 7 guides | ✅ passed | `research/milestones/c1/` (DESIGN.md, run1/) |
-| C2 5 seed twins, null-subtracted edits, renderability controls, blond ρ 0.99/1.0, mask ablation, cascade + `random_scaled` | ⏳ **running on Kaggle**, started 2026-12-08 ~21:15 PKT, est. 5 h, cap 8 h | `notebooks/kaggle/c2_zoo_sensitivity/`, `research/milestones/c2/DESIGN.md` |
-| C3 ACE + DiME subset + oracle attribute vectors | next | — |
-| C4 256 px zoo + LDCE + TIME · C5 full runs/stats/ablations · C6 paper draft | later | plan: `research/05-project-plan.md` |
+| C1 FastDiME on DiME DDPM, 250 images, 7 guides | ✅ passed | `research/milestones/c1/` |
+| C2 zoo, δ = CF − null, renderability, blond ρ 0.99/1.0, mask ablation, cascade | ✅ **passed 4/4** | `research/milestones/c2/RESULTS.md`, `run1/` |
+| C3 ACE + DiME subset + oracle attribute vectors | ⏸ draft design for team review | `research/milestones/c3/DESIGN.md` (code not started in repo) |
+| C4 256 px + LDCE/TIME · C5 full runs/stats · C6 paper | later | `research/05-project-plan.md` |
 
-**C1 key findings (preliminary):**
-- FastDiME flips every classifier by adding a smile.
-- The red marker was added 0% of the time, even for the marker-planted model (pasting the marker flips that model 79% of the time).
-- Blond-planted model: blond probability +0.045 vs baseline +0.028 (p<0.001), but blond was actually added only 4% of the time.
-- A null run (no classifier) gives 94% of the guided edit size.
+**C2 in one line.** FastDiME listens to the classifier:
+- S: twins ≈ 1 < same-task controls 1.3 < planted shortcuts 1.45–1.73 (graded by ρ) < single-cause / random classifiers 3–4.
+- But it **cannot create** the red marker (`marker_det` validity 6.8 %) and barely creates blond hair (`blond_clf` adds blond in 4.4 %).
+- So C1's 0 % marker rate is "can't", not "won't". Relative to `blond_clf`, the blond shortcut is fully reflected.
 
-**Next actions:**
-1. `kaggle kernels status nosherwantahir/gapc-c2-zoo-sensitivity`. When COMPLETE:
+**C2 incident.** The generation run finished all 48 tasks, then hit a CUDA OOM in the metrics cell. Recovery:
+- the outputs were frozen into the private dataset `nosherwantahir/gapc-c2-run1`;
+- kernel `gapc-c2-metrics` (METRICS_ONLY) recomputed the metrics;
+- the OOM and checkpoint-loading bugs are fixed in the C2 source.
 
-   `kaggle kernels output nosherwantahir/gapc-c2-zoo-sensitivity -p notebooks/kaggle/c2_zoo_sensitivity/output_run1 --file-pattern '\.(csv|log|json|txt|png|md)$'`
-2. Check the `c2_gate` block in `results/run_summary.json`. Copy the results to `research/milestones/c2/run1/` (a folder named `results/` is gitignored), then commit and push.
-3. Update the progress artifact https://claude.ai/artifact/Rokqy5x5vFvYuncGmuXscx. Source: `research/progress/progress.html`. Read the artifact first, then republish to the same URL.
-4. Build C3 the same way the C1/C2 notebooks were built:
-   - research first, recorded in `DESIGN.md`;
-   - a new kernel `nosherwantahir/gapc-c3-...` with `kernel_sources` = the previous kernels;
-   - a local smoke run with the repo `.venv`;
-   - push to Kaggle, then commit.
+**When resuming C3:**
+- take the C2 models and CFs from the dataset `gapc-c2-run1`;
+- C0/C1 come from their kernels;
+- **Kaggle refuses an errored kernel as a `kernel_source`.**
 
 **Kaggle:**
-- Account `nosherwantahir`. The CLI is at `~/.local/kaggle-venv/bin/kaggle`.
-- Authenticate with the env var `KAGGLE_API_TOKEN` (the token is stored outside the repo; never commit it).
-- **Never set `machine_shape`**: a pinned T4 sat queued for 5 h.
-- Limits: about 30 GPU h/week and 12 h per session.
+- Account `nosherwantahir`. The CLI is `~/.local/kaggle-venv/bin/kaggle`, authenticated with the env var `KAGGLE_API_TOKEN` (the token is stored outside the repo; never commit it).
+- **Never set `machine_shape`.**
+- There is no CLI command to cancel a running kernel.
+- About 30 GPU h/week and 12 h per session. About 14.5 h used this week (to 2026-12-09).
 
 ---
 

@@ -1,0 +1,8 @@
+what,n,mean_abs,max_abs,frac_identical_px,ref_twin_clf_l1
+C2 baseline_s0 vs C1 baseline_s0,250,0.0,0.0,1.0,
+C2 twin_s1 vs C1 twin_s1,250,0.0,0.0,1.0,
+C2 planted_marker vs C1 planted_marker,250,0.0,0.0,1.0,
+C2 planted_attr vs C1 planted_attr,250,0.0,0.0,1.0,
+C2 attr_ctrl vs C1 attr_ctrl,250,0.0,0.0,1.0,
+C2 null_k0 vs C1 null,250,0.0,0.0,1.0,
+null_rep (cuda:1) vs null_k0 (cuda:0),150,0.0,0.0,1.0,0.009045287195593119

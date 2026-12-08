@@ -27,8 +27,8 @@ A faithful method should change its edits when the classifier changes in functio
 |---|---|---|---|
 | C0 | Real CelebA pipeline, classifier zoo, planted marker | ✅ done | [`research/milestones/c0/`](research/milestones/c0/) |
 | C1 | FastDiME counterfactuals, 250 images, 7 classifiers | ✅ done | [`DESIGN`](research/milestones/c1/DESIGN.md), [`run1/`](research/milestones/c1/run1/) |
-| C2 | 5 seed twins, null-subtracted edits, renderability controls, stronger shortcuts, randomisation | ⏳ running on Kaggle | [`DESIGN`](research/milestones/c2/DESIGN.md) |
-| C3 | ACE + DiME on the same generator, oracle attribute vectors | 📝 **draft design, team review before running** | [`DESIGN (draft)`](research/milestones/c3/DESIGN.md) |
+| C2 | 5 seed twins, null-subtracted edits, renderability controls, stronger shortcuts, randomisation | ✅ done (gate 4/4) | [`DESIGN`](research/milestones/c2/DESIGN.md), [**`RESULTS`**](research/milestones/c2/RESULTS.md), [`run1/`](research/milestones/c2/run1/) |
+| C3 | ACE + DiME on the same generator, oracle attribute vectors | ⏸ **paused for team review** (draft design) | [`DESIGN (draft)`](research/milestones/c3/DESIGN.md) |
 | C4 | 256 px zoo, LDCE and TIME (prior-heavy methods) | later | plan §6–8 |
 | C5 | Full runs, statistics, ablations | later | plan §8 |
 | C6 | Paper draft | later | plan §10–11 |
@@ -45,7 +45,8 @@ Each chunk has a `DESIGN.md`, written *before* it runs, with the decisions, cita
   |---|---|
   | C0 | `classifier-swap-sanity-check` |
   | C1 | `gapc-c1-fastdime` |
-  | C2 | `gapc-c2-zoo-sensitivity` |
+  | C2 | `gapc-c2-zoo-sensitivity` (CF generation), `gapc-c2-metrics` (metrics) |
+  | Frozen inputs | private dataset `gapc-c2-run1`: C2's CFs and new checkpoints, used by later chunks |
 
 - **Compute budget:**
   - The machine is 2× T4, with about 30 GPU-h per week and 12 h per session.
