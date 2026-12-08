@@ -19,7 +19,7 @@ Everyone gets an overview of all three pillars; each member goes deep on their o
     - **C:** test whether a generative CF explains the classifier or the generator (classifier-swap sanity check)
     - **D:** leakage inside counterfactual concept models
 
-## Current task (unfinished): check which papers are actually *published*
+## Venue check (done) and project lock
 The user wants the review grounded in **peer-reviewed** papers, not just arXiv preprints.
 - Everything read so far was the arXiv version.
 - From the VPS: Google Scholar blocks the AWS IP (captcha even in a real browser), DBLP's Anubis bot check fails in headless Chromium, and Semantic Scholar's API returns 429. **OpenReview API works.**
@@ -27,11 +27,18 @@ The user wants the review grounded in **peer-reviewed** papers, not just arXiv p
 - The "PREPRINT ONLY" results from that run are **invalid** (DBLP calls failed). For example, CBM (ICML 2020) and TCAV (ICML 2018) are definitely published.
 
 ### Next steps
-1. ✅ **Done (2026-12-03):** venues checked and tagged in `01-reading-list.md`: 65 papers, 56 published (incl. 1 workshop, 1 late-breaking), 6 preprint-only, 3 unverified; 8 not Scholar-verified (CAPTCHA).
-2. Tag each entry in `01-reading-list.md`: `[ICML 2020]` / `[preprint]`.
-3. Re-check Gap A: its novelty argument currently relies on 2026 preprints (C-VCE, DDxBasis, CLEAR, FiRe, MaskDiME, MACE). Find out which are peer-reviewed, and look for *published* work that might already close the gap.
-4. Re-rank the paper recommendations for M3 toward published work. Current top 5: Wachter 2017, Mothilal 2020 (unifying attribution and CF), DiME 2022, CF-CBM (ICLR 2025), C-VCE 2026 (preprint). Bonus: Adebayo Sanity Checks.
-5. Optional: make a shareable page from `03-gap-candidates.md` for the Sunday meeting.
+**Project LOCKED (team meeting, 2026-12-06): Gap C, classifier-swap sanity check for diffusion VCEs.**
+
+1. ✅ **Done (2026-12-03):** venues checked and tagged in `01-reading-list.md`.
+2. ✅ **Done (2026-12-06): novelty check** in `04-novelty-check.md`. Idea C is the most open; A is mostly taken; B-img is incremental.
+3. ✅ **Done (2026-12-08): project plan** in `05-project-plan.md`. It covers the RQ, H1/H2, the three arms, metrics, verified method repos, the M1/M2/M3 task split, a 12-week timeline, risks, venues and the definition of done.
+4. ✅ **Done (2026-12-08): starter notebook** `notebooks/00_classifier_swap_sanity_check.ipynb`, with a README at `notebooks/README.md`. It runs clean in smoke mode on CPU.
+5. **Now (Week 1–2):**
+   - Everyone runs the smoke notebook.
+   - M2 trains the baseline and the planted ρ=0.99 model at 128 px.
+   - M3 wires up the FastDiME wrapper (https://github.com/ppegiosk/FastDiME_CelebA) on 5 images.
+   - M1 picks the oracle (DiME's released one) and unit-tests the metrics.
+6. Before writing, read Väth 2023 (2308.06100) Table 3, FastDiME's planted-shortcut setup, and Binder 2023. Re-run the arXiv scoop check in Weeks 4 and 10.
 
 ## Gotchas
 - Never run `pkill -f <pattern>` inside the same shell command that contains the pattern: it kills itself.
