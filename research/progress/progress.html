@@ -1,0 +1,414 @@
+<meta charset="utf-8">
+<title>Gap C Progress</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE work: a lab status board for a 3-person team and their supervisor
+   IDEA the planted 8x8 red marker square: red always means "the shortcut", squares mark chunk status
+   PICTURE overview: C0..C6 stepper of squares; C0 tab: accuracy dumbbells, SDR and S dot+CI charts on log axes
+   COLOUR white / ink #101418, baseline blue, marker red as the sharp accent, amber for random; yellow slab behind the gate verdict only; night #101418
+   TYPE Manrope 800 display + Manrope text
+   LAYOUT title + finding left, key figures right; sticky tabs; on phone: title, figures, tabs stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#56606b,#a3adb8);--rule:light-dark(#e3e6ea,#262c33);--soft:light-dark(#f5f6f8,#171c22);--blue:light-dark(#2f6db5,#5b93dc);--red:light-dark(#d7263d,#f0505f);--amber:light-dark(#b57a00,#c99413);--slab:light-dark(#ffd84a,#ffd84a);--slabink:#101418}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--red)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:40px 28px;border-bottom:1px solid var(--rule)}
+.head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:end}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.03em;font-weight:800;margin:0 0 14px;display:flex;align-items:center;gap:14px}
+h1 .mk{width:.36em;height:.36em;background:var(--red);flex:none;margin-top:.08em}
+.lede{font-size:18px;max-width:34em;margin:0 0 14px}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;color:var(--mute)}
+.links a{color:var(--ink);font-weight:600}
+.kf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--ink)}
+.kf div{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule)}
+.kf b{display:block;font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.kf span{font-size:14px;color:var(--mute)}
+.kf .warn b{color:var(--red)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--rule);z-index:5}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{font:600 15px Manrope,system-ui,sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px 11px;cursor:pointer;white-space:nowrap;min-height:48px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.tabs button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+main{padding-block:32px 72px}
+section[role=tabpanel]{display:grid;gap:44px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:0 0 8px;max-width:28em}
+h3{font-size:18px;line-height:1.25;font-weight:700;margin:0 0 6px}
+p{margin:0 0 10px;max-width:68ch}
+.sub{color:var(--mute);font-size:15px}
+.note{display:inline-flex;gap:10px;align-items:center;font-size:15px;font-weight:600;border:1.5px solid var(--red);color:var(--ink);padding:8px 12px}
+.note i{width:10px;height:10px;background:var(--red);flex:none}
+.term{font:inherit;color:inherit;background:none;border:0;padding:0;border-bottom:1.5px dotted var(--mute);cursor:help}
+.term:focus-visible{outline:2px solid var(--blue)}
+#tip{position:fixed;z-index:20;max-width:300px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.45;padding:9px 11px;pointer-events:none;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+/* stepper */
+.step{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;margin:8px 0 4px}
+.step::before{content:"";position:absolute;left:calc(100%/14);right:calc(100%/14);top:21px;height:2px;background:var(--rule)}
+.step .fill{position:absolute;left:calc(100%/14);top:21px;height:2px;background:var(--ink);width:calc(100%/7)}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.sq{width:44px;height:44px;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--bg);border:2px solid var(--rule);color:var(--mute)}
+.done .sq{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.now .sq{border-color:var(--red);color:var(--red);box-shadow:inset 0 0 0 5px var(--bg),inset 0 0 0 44px color-mix(in srgb,var(--red) 14%,transparent)}
+.node small{font-size:13px;color:var(--mute);line-height:1.3;max-width:12ch}
+.done small,.now small{color:var(--ink);font-weight:600}
+.chunks{border-top:2px solid var(--ink)}
+.ch{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1.1fr) 150px;gap:20px;padding:16px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.ch .c{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.ch .g{font-size:15px;color:var(--mute)}
+.ch .g b{color:var(--ink);font-weight:600}
+.pill{font-size:13px;font-weight:700;white-space:nowrap;display:inline-flex;gap:8px;align-items:center}
+.pill i{width:10px;height:10px;border:2px solid var(--mute)}
+.pill.done i{background:var(--ink);border-color:var(--ink)}
+.pill.now{color:var(--red)}
+.pill.now i{background:var(--red);border-color:var(--red)}
+.pill.up{color:var(--mute)}
+.verdict{background:var(--slab);color:var(--slabink);padding:1px 6px;font-weight:700}
+.arms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.arms div{border-top:1px solid var(--rule);padding-top:12px}
+.arms p{font-size:15px}
+/* c0 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-top:2px solid var(--ink)}
+.tile{padding:14px 18px 16px 0;border-bottom:1px solid var(--rule)}
+.tile b{display:block;font-size:clamp(28px,3.4vw,38px);font-weight:800;letter-spacing:-.025em;line-height:1.1;white-space:nowrap}
+.tile .l{font-weight:600;font-size:15px}
+.tile .s{font-size:14px;color:var(--mute)}
+.tile.red b{color:var(--red)}
+.tile.w b{white-space:normal}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.panel{border-top:1px solid var(--rule);padding-top:16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:8px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:50%;flex:none}
+.legend i.o{background:var(--bg);border:2px solid var(--mute)}
+.legend i.q{border-radius:0;width:2px;height:12px;background:var(--mute)}
+/* dumbbell rows */
+.db{display:grid;grid-template-columns:128px minmax(0,1fr) 112px;gap:0 12px;align-items:center;font-size:14px}
+.db .n{padding:7px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db .n.pl{color:var(--red);font-weight:700}
+.db .tr{position:relative;height:30px}
+.db .tr::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--rule)}
+.db .half{position:absolute;top:2px;bottom:2px;border-left:1px dashed var(--mute);opacity:.6}
+.db .bar{position:absolute;top:calc(50% - 1.5px);height:3px;background:var(--mute);opacity:.5}
+.db .dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;cursor:default}
+.db .dot.a{background:var(--blue);box-shadow:0 0 0 2px var(--bg)}
+.db .dot.c{background:var(--bg);border:2.5px solid var(--blue)}
+.db .tr.p .dot.a{background:var(--red)}
+.db .tr.p .dot.c{border-color:var(--red)}
+.db .tick{position:absolute;top:50%;width:2px;height:16px;margin:-8px 0 0 -1px;background:var(--ink)}
+.db .v{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap;font-size:13px}
+.db .v.pl{color:var(--red);font-weight:700}
+.db .axis{grid-column:2;display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:4px}
+.db .grp{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mute);padding:12px 0 2px;border-bottom:1px solid var(--rule)}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px Manrope,system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.k{fill:var(--ink);font-weight:600}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.shots figure{margin:0}
+.shots .wide{grid-column:1/-1}
+.shots img{display:block;width:100%;background:#fff;border:1px solid var(--rule);padding:6px}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.time{display:flex;height:34px;margin:10px 0 8px;gap:2px}
+.time div{background:var(--soft);border:1px solid var(--rule)}
+.time .dec{background:var(--ink);border-color:var(--ink)}
+.tlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px 28px;font-size:14px;color:var(--mute)}
+.tlist span{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding:5px 0}
+.tlist b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+/* findings */
+.finds{display:grid;gap:0;border-top:2px solid var(--ink)}
+.fd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;padding:24px 0;border-bottom:1px solid var(--rule)}
+.fd .tag{font-size:13px;font-weight:700;margin-bottom:6px;display:inline-flex;gap:8px;align-items:center}
+.fd .tag i{width:10px;height:10px;background:var(--ink)}
+.fd .tag.r i{background:var(--red)}
+.ls{display:grid;grid-template-columns:96px minmax(0,1fr) 58px 120px;gap:6px 10px;align-items:center;font-size:13px}
+.ls .b{height:14px;background:var(--ink)}
+.ls .b.dim{background:var(--mute);opacity:.55}
+.ls .num{font-variant-numeric:tabular-nums;text-align:right}
+.ls .pr{color:var(--mute);white-space:nowrap}
+.ls .hd{color:var(--mute);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:4px}
+/* next */
+.plan{counter-reset:p;border-top:2px solid var(--ink);display:grid}
+.plan li{list-style:none;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.plan li::before{counter-increment:p;content:counter(p);width:32px;height:32px;display:grid;place-items:center;font-weight:800;border:2px solid var(--ink)}
+.plan ul{margin:0;padding:0}
+.gate{background:var(--soft);border:1px solid var(--rule);padding:18px 20px}
+/* terms */
+dl{display:grid;grid-template-columns:220px minmax(0,1fr);margin:0;border-top:2px solid var(--ink)}
+dt,dd{margin:0;padding:14px 0;border-bottom:1px solid var(--rule)}
+dt{font-weight:700;padding-right:20px}
+dd p{margin:0}
+dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
+@media(max-width:860px){.head,.two,.fd,.arms{grid-template-columns:minmax(0,1fr)}.head{gap:24px}.ch{grid-template-columns:56px minmax(0,1fr) 120px}.ch .g{grid-column:2/-1}}
+@media(max-width:600px){header{padding-block:28px 20px}.lede{font-size:17px}.shots{grid-template-columns:minmax(0,1fr)}.db{grid-template-columns:96px minmax(0,1fr) 84px;gap:0 8px}.db .n{font-size:13px}dl{grid-template-columns:minmax(0,1fr)}dt{border-bottom:0;padding-bottom:2px}dd{padding-top:0}.ch{grid-template-columns:44px minmax(0,1fr);gap:4px 12px}.ch .c{font-size:22px}.ch .g{grid-column:2}.ch .pill{grid-column:2;order:-1}.node small{display:none}.ls{grid-template-columns:78px minmax(0,1fr) 50px}.ls .pr{display:none}.ls .hd.pr{display:none}}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+
+<header>
+ <div class="wrap head">
+  <div>
+   <h1><span class="mk" aria-hidden="true"></span>Gap C Progress</h1>
+   <p class="lede">C0 passed on 8 Dec 2026: the full pipeline runs on real CelebA and the planted shortcut is genuinely learned. C1, the first real counterfactuals, is under way.</p>
+   <div class="links"><a href="https://github.com/nosherwan537/dl-research-xai">GitHub repo</a><span>private</span><a href="https://www.kaggle.com/code/nosherwantahir/classifier-swap-sanity-check">Kaggle notebook</a><span>Updated 8 Dec 2026</span></div>
+  </div>
+  <div class="kf">
+   <div><b>1 of 7</b><span>chunks passed</span></div>
+   <div><b>92.7%</b><span>baseline Smiling accuracy</span></div>
+   <div class="warn"><b>55.7 pp</b><span>planted model's accuracy drop</span></div>
+   <div><b>49 min</b><span>T4 run, 39 spent decoding data</span></div>
+  </div>
+ </div>
+</header>
+
+<nav><div class="wrap"><div class="tabs" role="tablist" aria-label="Sections">
+ <button role="tab" id="t-overview" aria-controls="overview">Overview</button>
+ <button role="tab" id="t-c0" aria-controls="c0">C0 results</button>
+ <button role="tab" id="t-findings" aria-controls="findings">Findings</button>
+ <button role="tab" id="t-next" aria-controls="next">Next: C1</button>
+ <button role="tab" id="t-terms" aria-controls="terms">Terms</button>
+</div></div></nav>
+
+<main class="wrap">
+
+<section role="tabpanel" id="overview" aria-labelledby="t-overview">
+ <div>
+  <h2>Do diffusion counterfactuals actually listen to the classifier they claim to explain?</h2>
+  <p>We keep the diffusion <button class="term" data-t="gen">generator</button> fixed and swap the classifier underneath it: one with a <button class="term" data-t="planted">planted shortcut</button>, a <button class="term" data-t="twin">seed twin</button>, and <button class="term" data-t="cascade">randomized copies</button>. A faithful <button class="term" data-t="vce">VCE</button> method should change its edits when the classifier changes what it does, and only then.</p>
+ </div>
+ <div>
+  <div class="step" id="step" aria-label="Chunk progress"><div class="fill"></div></div>
+ </div>
+ <div class="chunks" id="chunks"></div>
+ <div>
+  <h3>Three arms, one fixed generator</h3>
+  <div class="arms">
+   <div><h3>1. Planted bias <span class="sub">primary</span></h3><p>A red 8×8 px square in the corner co-occurs with Smiling 99% of the time in training. A faithful method should edit that square.</p></div>
+   <div><h3>2. Seed twins <span class="sub">equivalence control</span></h3><p>Same data and schedule, different seed. Their edits should match; they form the denominator of <button class="term" data-t="s">S</button>.</p></div>
+   <div><h3>3. Randomization <span class="sub">supporting only</span></h3><p>Layers re-initialised top-down. Edits that survive full randomization come from the generator prior, not the classifier.</p></div>
+  </div>
+ </div>
+</section>
+
+<section role="tabpanel" id="c0" aria-labelledby="t-c0" hidden>
+ <div>
+  <h2>The planted shortcut is real, and the pipeline works end to end</h2>
+  <p class="note"><i aria-hidden="true"></i>Pipeline check, not paper results. Counterfactual methods here are placeholders until C1.</p>
+ </div>
+ <div class="tiles">
+  <div class="tile"><b>92.7%</b><div class="l">Baseline accuracy</div><div class="s">Smiling, 19,962 test images. Gate ≥90%.</div></div>
+  <div class="tile"><b>97.3%</b><div class="l">Seed twin agreement</div><div class="s">Twin accuracy 92.4%. Target ≥95%.</div></div>
+  <div class="tile red w"><b>99.8% / 44.1%</b><div class="l">Planted ρ=0.99 model</div><div class="s">Marker-aligned vs marker-conflict images</div></div>
+  <div class="tile red"><b>55.7 pp</b><div class="l">Shortcut gap</div><div class="s">Gate ≥20 pp</div></div>
+  <div class="tile red"><b>77.6%</b><div class="l">Pasting the marker</div><div class="s">flips the prediction to Smiling</div></div>
+  <div class="tile red"><b>66.4%</b><div class="l">Erasing the marker</div><div class="s">flips the prediction to not Smiling</div></div>
+  <div class="tile"><b>0.915</b><div class="l">Oracle mean AUC</div><div class="s">40 attributes, disjoint training data</div></div>
+  <div class="tile"><b>3 / 3</b><div class="l">DiME weights verified</div><div class="s">DDPM, classifier, oracle: hashes and strict load OK</div></div>
+ </div>
+
+ <div class="panel">
+  <h3>Only the planted model collapses when the marker lies</h3>
+  <p class="sub">Test accuracy per classifier. A filled dot is marker-aligned images, a hollow dot marker-conflict, the black tick clean accuracy. The dashed line is chance.</p>
+  <div class="legend"><span><i style="background:var(--blue)"></i>aligned</span><span><i class="o"></i>conflict</span><span><i class="q" style="background:var(--ink)"></i>clean</span><span><i style="background:var(--red)"></i>planted model</span></div>
+  <div class="db" id="zoo"></div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>Occlusion finds the shortcut: 0.079 on the planted model vs 0.0005 on baseline</h3>
+   <p class="sub"><button class="term" data-t="sdr">SDR</button> of standard attribution maps, log scale, 95% CI. The dashed line is the marker's share of the image (0.39%).</p>
+   <div class="legend"><span><i style="background:var(--blue)"></i>baseline</span><span><i style="background:var(--red)"></i>planted ρ=0.99</span><span><i style="background:var(--amber)"></i>random</span></div>
+   <div class="fig" id="sdr" style="min-height:330px"></div>
+  </div>
+  <div class="panel">
+   <h3>The null baseline sits at S = 1 by design; placeholders sit above it</h3>
+   <p class="sub"><button class="term" data-t="s">Sensitivity ratio S</button> per distance, log scale, 95% <button class="term" data-t="ci">bootstrap CI</button>. Toy guided and pixel gradient are stand-ins for real methods.</p>
+   <div class="legend"><span><i style="background:var(--mute)"></i>null baseline</span><span><i style="background:var(--blue)"></i>toy guided</span><span><i style="background:var(--amber)"></i>pixel gradient</span></div>
+   <div class="fig" id="sens" style="min-height:330px"></div>
+  </div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>The oracle is good enough to score attribute edits</h3>
+   <p class="sub">Per-attribute AUC of the 40-attribute <button class="term" data-t="oracle">oracle</button>. Hover a dot for the attribute.</p>
+   <div class="fig" id="auc" style="min-height:150px"></div>
+  </div>
+  <div class="panel">
+   <h3>Data decoding took 79% of the run</h3>
+   <p class="sub">49.4 min on a Kaggle T4. Everything after loading took 10.3 min.</p>
+   <div class="time" id="tbar"></div>
+   <div class="tlist" id="tlist"></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>Figures from the notebook</h3>
+  <div class="shots">
+   <figure class="wide"><img src="eval_images.png" alt="Eight CelebA evaluation faces; three carry the red 8 by 8 marker in the top-left corner" loading="lazy"><figcaption>Eval images. The red square is the planted marker, placed on 50% of test images independent of the label.</figcaption></figure>
+   <figure><img src="shortcut_check.png" alt="Bar chart of shortcut-reliance check: baseline and twin flat at 92%, planted model 100% aligned and 44% conflict" loading="lazy"><figcaption>Shortcut-reliance check on the test split.</figcaption></figure>
+   <figure><img src="cascade.png" alt="Line chart: edit similarity to baseline across cascade steps for null baseline, pixel gradient and toy guided" loading="lazy"><figcaption>Cascade randomization with placeholder methods. Pixel gradient edits drift as layers are randomized; toy guided barely moves.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section role="tabpanel" id="findings" aria-labelledby="t-findings" hidden>
+ <h2>Four things C0 taught us</h2>
+ <div class="finds">
+  <div class="fd">
+   <div><div class="tag r"><i></i>Arm 1 is ready</div><h3>The planted shortcut is learned strongly</h3><p>The ρ=0.99 model is near-perfect when the marker agrees with the label and worse than a coin flip when it disagrees. Pasting or erasing the 64 marker pixels alone flips most predictions. Twins agree on 97.3% of images, so the equivalence control holds too.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile red"><b>55.7 pp</b><div class="s">aligned minus conflict accuracy</div></div>
+    <div class="tile red"><b>77.6%</b><div class="s">paste flips to Smiling</div></div>
+   </div>
+  </div>
+  <div class="fd">
+   <div><div class="tag"><i></i>Binder et al. caveat, confirmed</div><h3>Cascade randomization collapses to a constant answer</h3><p>Randomizing just the fc layer gives a model that is right 15% of the time, a mirror of the baseline. From layer4 down, every copy predicts Smiling for every image, and logit spread shrinks about 18× at layer4, 100× by layer2 and 760× at the stem. Distances to these copies partly measure scale, not function, so the randomization arm stays <b>supporting evidence only</b>, always reported next to Arm 1 with logit scale.</p></div>
+   <div><div class="ls" id="logit"></div></div>
+  </div>
+  <div class="fd">
+   <div><div class="tag r"><i></i>Fix in C1</div><h3>Data decoding is the bottleneck</h3><p>39 of 49 minutes went to loading and decoding CelebA JPEGs. Training the whole zoo took 5 minutes. A pre-decoded tensor cache, built once and attached as a Kaggle dataset, should cut a run to roughly 12 minutes.</p></div>
+   <div><div class="time" id="tbar2"></div><p class="sub">Black: data load and decode. Grey: zoo, oracle, explainers, counterfactuals, plots.</p></div>
+  </div>
+  <div class="fd">
+   <div><div class="tag"><i></i>A control for later</div><h3>Perturbation attributions detect the shortcut; gradients barely do</h3><p>Occlusion SDR jumps 150× on the planted model (0.0005 to 0.079), about 20 times the marker's area share. Grad-CAM moves from 0.0003 to 0.005. RISE stays at 0.0039 for every model, which is exactly the marker's area share: its masks are too coarse to see an 8 px square. Occlusion is our positive control for what "detecting the shortcut" looks like.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile red"><b>0.079</b><div class="s">occlusion SDR, planted</div></div>
+    <div class="tile"><b>0.0005</b><div class="s">occlusion SDR, baseline</div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section role="tabpanel" id="next" aria-labelledby="t-next" hidden>
+ <div>
+  <h2>C1: first real counterfactuals, baseline vs planted</h2>
+  <p>Replace the placeholder methods with FastDiME on the real DiME generator and see whether its edits land on the marker.</p>
+ </div>
+ <ol class="plan">
+  <li><div><h3>FastDiME wrapper over the DiME DDPM</h3><p>Use the pretrained DiME CelebA 128 px <button class="term" data-t="ddpm">DDPM</button>, guided by our own zoo classifiers instead of DiME's. Fixed noise seeds so the classifier is the only thing that changes.</p></div></li>
+  <li><div><h3>50 fixed test images</h3><p>Balanced on Smiling and on the marker. Run on baseline and planted ρ=0.99, then compute <button class="term" data-t="validity">validity</button>, SDR and marker flip rate with CIs.</p></div></li>
+  <li><div><h3>Add an on-manifold planted shortcut</h3><p>Alongside the red square, plant a shortcut through a natural attribute the generator can render (for example eyeglasses). A diffusion prior may refuse to paint a red square; a natural attribute keeps the test fair to generators.</p></div></li>
+  <li><div><h3>Data cache</h3><p>Decode CelebA once to uint8 tensors at 128 px and publish them as a Kaggle dataset, so loading drops from 39 minutes to about one.</p></div></li>
+  <li><div><h3>Per-chunk Kaggle notebooks</h3><p>One notebook per chunk that reuses the C0 checkpoints (zoo, oracle, DiME weights) instead of retraining.</p></div></li>
+ </ol>
+ <div class="gate"><h3>C1 gate</h3><p style="margin:0">Validity <b>≥ 80%</b>, and the planted model's edits target the shortcut (SDR and marker flip clearly above the baseline model's).</p></div>
+</section>
+
+<section role="tabpanel" id="terms" aria-labelledby="t-terms" hidden>
+ <h2>Terms used on this page</h2>
+ <dl id="gloss"></dl>
+</section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+{
+const G={
+ vce:["VCE","Visual counterfactual explanation: a minimally edited image that makes the classifier change its answer, showing what it responds to."],
+ cf:["Counterfactual","The edited image x′. For us: change a smiling face just enough that the classifier says 'not smiling', or the reverse."],
+ planted:["Planted bias / shortcut","A spurious cue we put in on purpose. Here a red 8×8 px square that appears with 99% of smiling training faces, so the model learns 'red square means smiling'."],
+ twin:["Seed twin","A classifier trained exactly like the baseline except for the random seed. Functionally the same model, so a faithful explanation should barely change."],
+ cascade:["Cascade randomization","Re-initialise layers from the top down (fc, layer4 … stem) to get progressively broken copies of a model (Adebayo et al. 2018)."],
+ sdr:["SDR","Shortcut-detection rate: the share of the edit (or attribution) mass that falls inside the marker box. Chance level is the box's area share, 0.39%."],
+ s:["Sensitivity ratio S","Mean edit distance between functionally different classifiers divided by the mean between seed twins. S ≈ 1: the method ignores the classifier. S ≫ 1: it listens."],
+ validity:["Validity","Share of counterfactuals that actually reach the target class according to the classifier being explained."],
+ oracle:["Oracle","An independent 40-attribute classifier used to describe what a counterfactual changed (hair, glasses, mouth …), trained on data disjoint from the zoo."],
+ ddpm:["DDPM","Denoising diffusion probabilistic model: the image generator that DiME, ACE and FastDiME use to keep edits looking like real faces."],
+ fastdime:["FastDiME","A faster DiME (ECCV 2024): guides with gradients on the denoised image and masks the edit, about 20× faster on the same models."],
+ ci:["CI / bootstrap","95% confidence interval from 2,000 resamples of the test images with replacement. Non-overlapping intervals mean a difference we can trust."],
+ gen:["Generator prior","What the diffusion model believes faces look like. If it dominates, the 'explanation' reflects the generator rather than the classifier."]
+};
+const order=["vce","cf","planted","twin","cascade","sdr","s","validity","oracle","ddpm","fastdime","ci","gen"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+$("gloss").innerHTML=order.map(k=>`<dt id="g-${k}">${esc(G[k][0])}</dt><dd><p>${esc(G[k][1])}</p></dd>`).join("");
+
+/* tooltip */
+const tip=$("tip");
+const show=(el,x,y)=>{const t=el.dataset.t?G[el.dataset.t][1]:el.dataset.tip;if(!t)return;tip.textContent=t;tip.classList.add("on");const r=tip.getBoundingClientRect();let L=Math.min(x+12,innerWidth-r.width-8),T=y+16;if(T+r.height>innerHeight-8)T=y-r.height-12;tip.style.left=Math.max(8,L)+"px";tip.style.top=Math.max(8,T)+"px"};
+const hide=()=>tip.classList.remove("on");
+document.addEventListener("pointerover",e=>{const el=e.target.closest("[data-t],[data-tip]");if(el)show(el,e.clientX,e.clientY)});
+document.addEventListener("pointermove",e=>{const el=e.target.closest("[data-t],[data-tip]");el?show(el,e.clientX,e.clientY):hide()});
+document.addEventListener("focusin",e=>{const el=e.target.closest("[data-t],[data-tip]");if(el){const r=el.getBoundingClientRect();show(el,r.left,r.bottom-8)}});
+document.addEventListener("focusout",hide);
+document.addEventListener("click",e=>{const el=e.target.closest(".term");if(el){const r=el.getBoundingClientRect();show(el,r.left,r.bottom-8)}});
+
+/* tabs */
+const tabs=[...document.querySelectorAll("[role=tab]")];
+const draws=[];
+const sel=id=>{if(!document.getElementById(id)||!tabs.some(t=>t.getAttribute("aria-controls")===id))id="overview";tabs.forEach(t=>{const on=t.getAttribute("aria-controls")===id;t.setAttribute("aria-selected",on);t.tabIndex=on?0:-1;$(t.getAttribute("aria-controls")).hidden=!on});draws.forEach(f=>f())};
+tabs.forEach((t,i)=>{t.onclick=()=>{history.replaceState(null,"","#"+t.getAttribute("aria-controls"));sel(t.getAttribute("aria-controls"))};t.onkeydown=e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();n.click()}}});
+addEventListener("hashchange",()=>sel(location.hash.slice(1)));
+
+/* chunks */
+const CH=[
+ ["C0","Real-CelebA pipeline","Baseline ≥90% Smiling accuracy; planted model relies on the marker","done","Passed 8 Dec 2026"],
+ ["C1","First real counterfactuals","FastDiME on the DiME generator, baseline vs planted, 50 images. Gate: validity ≥80%, planted model's edits target the shortcut","now","In progress"],
+ ["C2","Full 128 px zoo + S","Sensitivity ratio with CIs. Gate: twins agree, null S ≈ 1","up","Upcoming"],
+ ["C3","ACE, DiME, oracle vectors","ACE, DiME on a subset, oracle attribute-change vectors","up","Upcoming"],
+ ["C4","256 px zoo, LDCE, TIME","All 5 methods produce counterfactuals","up","Upcoming"],
+ ["C5","Full runs + stats","Ablations and significance tests. Gate: results frozen","up","Upcoming"],
+ ["C6","Paper draft","Workshop draft reviewed by all three members","up","Upcoming"]];
+$("step").insertAdjacentHTML("beforeend",CH.map(c=>`<div class="node ${c[3]}"><div class="sq">${c[0]}</div><small>${c[1]}</small></div>`).join(""));
+$("chunks").innerHTML=CH.map(c=>`<div class="ch"><div class="c">${c[0]}</div><h3 style="margin:0">${c[1]}</h3><div class="g"><b>Gate:</b> ${c[2]}</div><div><span class="pill ${c[3]}"><i></i>${c[3]==="done"?'<span class="verdict">'+c[4]+'</span>':c[4]}</span></div></div>`).join("");
+
+/* zoo accuracy (zoo_report.csv) */
+const ZOO=[["baseline_s0","Baseline",.9268,.9268,.9267],["twin_s1","Seed twin",.9242,.9241,.9250],["planted_rho0.99","Planted ρ=0.99",.7799,.9984,.4410],
+ ["cascade_1_fc","Cascade: fc",.1503,.1488,.1503],["cascade_2_layer4","Cascade: layer4",.5003,.5003,.5003],["cascade_3_layer3","Cascade: layer3",.5003,.5003,.5003],["cascade_4_layer2","Cascade: layer2",.5003,.5003,.5003],["cascade_5_layer1","Cascade: layer1",.5003,.5003,.5003],["cascade_6_stem","Cascade: stem",.5002,.5007,.4996],["random","Random init",.4997,.4997,.4997]];
+const pc=v=>(v*100).toFixed(1)+"%";
+$("zoo").innerHTML=ZOO.map((z,i)=>{const pl=z[0].startsWith("planted")?" pl":"";const lo=Math.min(z[3],z[4]),hi=Math.max(z[3],z[4]);
+ const g=i===0?'<div class="grp">Trained models</div>':i===3?'<div class="grp">Randomized copies of the baseline</div>':"";
+ return g+`<div class="n${pl}" title="${z[0]}">${z[1]}</div><div class="tr${pl?" p":""}"><div class="half" style="left:50%"></div><div class="bar" style="left:${lo*100}%;width:${(hi-lo)*100}%"></div><div class="tick" style="left:${z[2]*100}%" data-tip="${z[1]}: clean ${pc(z[2])}"></div><div class="dot c" style="left:${z[4]*100}%" data-tip="${z[1]}: marker-conflict ${pc(z[4])}"></div><div class="dot a" style="left:${z[3]*100}%" data-tip="${z[1]}: marker-aligned ${pc(z[3])}"></div></div><div class="v${pl}">${pc(z[3])} / ${pc(z[4])}</div>`}).join("")+'<div class="axis"><span>0%</span><span>50%</span><span>100%</span></div>';
+
+/* generic log dot+CI chart */
+const logChart=(id,groups,dom,ticks,ref,fmt)=>{const s=$(id);const f=()=>{if(s.offsetParent===null)return;const W=s.clientWidth,rowH=22,gH=34;const L=W<420?92:118,R=58,T=8;let y=T;const lx=v=>L+(Math.log10(Math.max(v,dom[0]))-Math.log10(dom[0]))/(Math.log10(dom[1])-Math.log10(dom[0]))*(W-L-R);let o="";
+ groups.forEach(g=>{y+=gH;o+=`<text class="k" x="0" y="${y-10}">${esc(g.name)}</text><line x1="0" x2="${W}" y1="${y-4}" y2="${y-4}" stroke="var(--rule)"/>`;g.rows.forEach(r=>{y+=rowH;const cy=y-8;o+=`<text x="0" y="${cy+4}">${esc(r.label)}</text><line x1="${lx(r.lo)}" x2="${lx(r.hi)}" y1="${cy}" y2="${cy}" stroke="${r.c}" stroke-width="2"/><circle cx="${lx(r.v)}" cy="${cy}" r="5" fill="${r.c}" stroke="var(--bg)" stroke-width="2"><title>${esc(g.name+" · "+r.label+": "+fmt(r.v)+" ["+fmt(r.lo)+", "+fmt(r.hi)+"]")}</title></circle><text x="${Math.min(lx(r.hi)+8,W-R+6)}" y="${cy+4}" ${r.hl?'class="k"':""}>${fmt(r.v)}</text>`})});
+ const H=y+30;s.style.minHeight=H+"px";const top=T+gH-2;
+ o=`${ref?`<line x1="${lx(ref[0])}" x2="${lx(ref[0])}" y1="${top}" y2="${y+4}" stroke="var(--mute)" stroke-dasharray="3 3"/>`:""}${ticks.filter((t,i)=>W>=420||i%2===0).map(t=>`<line x1="${lx(t)}" x2="${lx(t)}" y1="${y+4}" y2="${y+9}" stroke="var(--mute)"/><text x="${lx(t)}" y="${y+24}" text-anchor="middle">${t}</text>`).join("")}`+o;
+ s.innerHTML=`<svg role="img" aria-label="${esc(s.dataset.label||"")}">${o}</svg>`};draws.push(f);new ResizeObserver(f).observe(s)};
+
+/* SDR (attribution_sdr.csv) */
+const C={baseline_s0:["Baseline","var(--blue)"],"planted_rho0.99":["Planted","var(--red)"],random:["Random","var(--amber)"]};
+const SDR=[["gradcam","baseline_s0",.000346,.000228,.000480],["occlusion","baseline_s0",.000525,.000361,.000703],["rise","baseline_s0",.003882,.003873,.003892],["gradcam","planted_rho0.99",.004970,.003951,.006042],["occlusion","planted_rho0.99",.078849,.054517,.104260],["rise","planted_rho0.99",.004495,.004245,.004766],["gradcam","random",.0000118,0,.0000354],["occlusion","random",.013994,.011283,.017010],["rise","random",.003914,.003913,.003915]];
+const EN={gradcam:"Grad-CAM",occlusion:"Occlusion",rise:"RISE"};
+const fs=v=>v<.001?v.toExponential(1).replace("e-","e−"):v.toFixed(v<.01?4:3);
+logChart("sdr",["occlusion","gradcam","rise"].map(e=>({name:EN[e],rows:SDR.filter(r=>r[0]===e).map(r=>({label:C[r[1]][0],c:C[r[1]][1],v:r[2],lo:r[3],hi:r[4],hl:r[1].startsWith("planted")&&e==="occlusion"}))})),[1e-5,.2],[1e-5,1e-4,.001,.01,.1],[64/16384],fs);
+
+/* sensitivity (sensitivity.csv) */
+const SN=[["null_baseline","cosine",1,1,1],["null_baseline","tv",1,1,1],["null_baseline","ssim",1,1,1],["null_baseline","attr_cosine",1,1,1],["toy_guided","cosine",1.900,1.854,1.948],["toy_guided","tv",1.470,1.441,1.499],["toy_guided","ssim",1.820,1.737,1.919],["toy_guided","attr_cosine",25.02,19.58,33.08],["pixel_grad","cosine",4.584,4.396,4.805],["pixel_grad","tv",2.433,2.360,2.512],["pixel_grad","ssim",1.086,1.081,1.091],["pixel_grad","attr_cosine",11.53,8.71,15.87]];
+const M={null_baseline:["Null baseline","var(--mute)"],toy_guided:["Toy guided","var(--blue)"],pixel_grad:["Pixel gradient","var(--amber)"]};
+const DN={cosine:"Pixel map, cosine",tv:"Pixel map, L1",ssim:"Pixel map, 1 − SSIM",attr_cosine:"Oracle attributes, cosine"};
+logChart("sens",Object.keys(DN).map(d=>({name:DN[d],rows:SN.filter(r=>r[1]===d).map(r=>({label:M[r[0]][0],c:M[r[0]][1],v:r[2],lo:r[3],hi:r[4]}))})),[.8,40],[1,2,5,10,20],[1],v=>v.toFixed(v>=10?1:2));
+
+/* oracle AUC strip (oracle_auc.csv) */
+const AUC=[["5 o'clock shadow",.951],["Arched eyebrows",.869],["Attractive",.898],["Bags under eyes",.859],["Bald",.986],["Bangs",.985],["Big lips",.708],["Big nose",.845],["Black hair",.946],["Blond hair",.980],["Blurry",.851],["Brown hair",.916],["Bushy eyebrows",.929],["Chubby",.922],["Double chin",.936],["Eyeglasses",.995],["Goatee",.977],["Gray hair",.979],["Heavy makeup",.969],["High cheekbones",.940],["Male",.995],["Mouth slightly open",.977],["Mustache",.962],["Narrow eyes",.792],["No beard",.975],["Oval face",.721],["Pale skin",.967],["Pointy nose",.766],["Receding hairline",.934],["Rosy cheeks",.955],["Sideburns",.973],["Smiling",.975],["Straight hair",.782],["Wavy hair",.872],["Wearing earrings",.879],["Wearing hat",.990],["Wearing lipstick",.984],["Wearing necklace",.794],["Wearing necktie",.955],["Young",.896]];
+{const s=$("auc");const f=()=>{if(s.offsetParent===null)return;const W=s.clientWidth,H=s.clientHeight,L=8,R=8,cy=H/2;const x=v=>L+(v-.7)/(.3)*(W-L-R);let o=`<line x1="${L}" x2="${W-R}" y1="${cy}" y2="${cy}" stroke="var(--rule)"/>`;
+ [.7,.8,.9,1].forEach(t=>o+=`<line x1="${x(t)}" x2="${x(t)}" y1="${cy+18}" y2="${cy+24}" stroke="var(--mute)"/><text x="${x(t)}" y="${cy+40}" text-anchor="${t===.7?"start":t===1?"end":"middle"}">${t.toFixed(1)}</text>`);
+ const sorted=[...AUC].sort((a,b)=>a[1]-b[1]);sorted.forEach((a,i)=>{const sm=a[0]==="Smiling";o+=`<circle cx="${x(a[1])}" cy="${cy+(i%3-1)*7}" r="${sm?6:4.5}" fill="${sm?"var(--red)":"var(--blue)"}" stroke="var(--bg)" stroke-width="1.5" data-tip="${esc(a[0])}: AUC ${a[1].toFixed(3)}"/>`});
+ o+=`<line x1="${x(.9146)}" x2="${x(.9146)}" y1="${cy-26}" y2="${cy+14}" stroke="var(--ink)" stroke-width="1.5"/><text class="k" x="${x(.9146)}" y="${cy-32}" text-anchor="middle">mean 0.915</text><text x="${x(.708)}" y="${cy-18}">Big lips 0.708</text><text x="${x(.975)}" y="${cy-18}" text-anchor="middle" style="fill:var(--red)">Smiling</text>`;
+ s.innerHTML=`<svg role="img" aria-label="Oracle AUC per attribute">${o}</svg>`};draws.push(f);new ResizeObserver(f).observe(s)}
+
+/* timings (timings.csv) */
+const TM=[["Data load + decode",2343.25],["Train baseline + twin",204.14],["Counterfactuals + metrics",116.1],["Train planted",104.37],["Explainers",78.37],["Zoo sanity report",55.06],["Oracle train + AUC",40.53],["DiME weights",15.87],["Plots",4.18]];
+const tot=TM.reduce((a,b)=>a+b[1],0);const mm=s=>(s/60).toFixed(1)+" min";
+const bar=TM.map((t,i)=>`<div class="${i?"":"dec"}" style="flex:${t[1]}" data-tip="${t[0]}: ${mm(t[1])}"></div>`).join("");
+$("tbar").innerHTML=bar;$("tbar2").innerHTML=bar;
+$("tlist").innerHTML=TM.map(t=>`<span>${t[0]}<b>${mm(t[1])}</b></span>`).join("");
+
+/* logit scale (zoo_report.csv logit_std, p_pred_smile_clean) */
+const LG=[["Baseline",3.334,"92.7% accurate"],["fc",.2633,"15% accurate"],["layer4",.1856,"always Smiling"],["layer3",.1246,"always Smiling"],["layer2",.0345,"always Smiling"],["layer1",.0208,"always Smiling"],["stem",.00437,"always Smiling"],["Random init",.4647,"never Smiling"]];
+const lw=v=>(Math.log10(v/.003)/Math.log10(3.5/.003)*100).toFixed(1);
+$("logit").innerHTML='<div class="hd">Model</div><div class="hd">Logit spread (std, log scale)</div><div class="hd num">std</div><div class="hd pr">Predicts</div>'+LG.map((l,i)=>`<div>${l[0]}</div><div><div class="b${i?" dim":""}" style="width:${lw(l[1])}%" data-tip="${l[0]}: logit std ${l[1]}, ${(3.334/l[1]).toFixed(0)}× smaller than baseline"></div></div><div class="num">${l[1]<.01?l[1].toFixed(4):l[1].toFixed(3)}</div><div class="pr">${l[2]}</div>`).join("");
+
+sel(location.hash.slice(1)||"overview");
+}
+</script>
