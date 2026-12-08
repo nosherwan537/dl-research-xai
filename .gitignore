@@ -4,3 +4,5 @@ data/
 checkpoints/
 .ipynb_checkpoints/
 __pycache__/
+notebooks/kaggle/output_run*/
+kaggle_working/
