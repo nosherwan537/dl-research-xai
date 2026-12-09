@@ -1,6 +1,6 @@
 # Handoff: Gap C research project
 
-## ▶ CURRENT STATE (2026-12-09, 01:15 PKT): read this first
+## ▶ CURRENT STATE (2026-12-09, 20:00 PKT): read this first
 **Owner's standing instructions:**
 - Run all work on the **personal** Claude account.
 - Work chunk by chunk (C0–C6). After each chunk passes its gate:
@@ -8,36 +8,30 @@
   2. Update the progress artifact.
   3. Report to the owner.
 
-**⏸ PAUSED after C2 (owner, 2026-12-09):** do **not** start or launch C3 until the owner confirms that the teammates are on the same page.
+The C2 pause was lifted by the owner on 2026-12-09 ("continue with C3").
 
 | Chunk | Status | Where |
 |---|---|---|
 | C0 real-CelebA pipeline | ✅ passed | `research/milestones/c0/` |
 | C1 FastDiME on DiME DDPM, 250 images, 7 guides | ✅ passed | `research/milestones/c1/` |
 | C2 zoo, δ = CF − null, renderability, blond ρ 0.99/1.0, mask ablation, cascade | ✅ **passed 4/4** | `research/milestones/c2/RESULTS.md`, `run1/` |
-| C3 ACE + DiME subset + oracle attribute vectors | ⏸ draft design for team review | `research/milestones/c3/DESIGN.md` (code not started in repo) |
-| C4 256 px + LDCE/TIME · C5 full runs/stats · C6 paper | later | `research/05-project-plan.md` |
+| C3 ACE (n 60) + DiME (n 24) vs FastDiME, H1 across methods | ✅ **passed 4/4** | `research/milestones/c3/RESULTS.md`, `run1/` |
+| C4 256 px + LDCE/TIME | ▶ next: research + design | `research/05-project-plan.md` §6–8 |
+| C5 full runs/stats · C6 paper | later | |
 
-**C2 in one line.** FastDiME listens to the classifier:
-- S: twins ≈ 1 < same-task controls 1.3 < planted shortcuts 1.45–1.73 (graded by ρ) < single-cause / random classifiers 3–4.
-- But it **cannot create** the red marker (`marker_det` validity 6.8 %) and barely creates blond hair (`blond_clf` adds blond in 4.4 %).
-- So C1's 0 % marker rate is "can't", not "won't". Relative to `blond_clf`, the blond shortcut is fully reflected.
+**C3 in one line.** All three methods pass the placebo and order the zoo the same way. ACE and DiME have 1.25–2.6× larger S than FastDiME (H1 supported, Holm p ≤ 0.03), mostly because their twin noise floor is 2–2.6× lower. Floor-free, ACE still separates shortcuts from controls best, but ACE shows the blond shortcut *least* in oracle attribute terms (tiny local edits). No method creates the marker or blond hair: renderability is a generator + budget property.
 
-**C2 incident.** The generation run finished all 48 tasks, then hit a CUDA OOM in the metrics cell. Recovery:
-- the outputs were frozen into the private dataset `nosherwantahir/gapc-c2-run1`;
-- kernel `gapc-c2-metrics` (METRICS_ONLY) recomputed the metrics;
-- the OOM and checkpoint-loading bugs are fixed in the C2 source.
-
-**When resuming C3:**
-- take the C2 models and CFs from the dataset `gapc-c2-run1`;
-- C0/C1 come from their kernels;
-- **Kaggle refuses an errored kernel as a `kernel_source`.**
+**C3 lessons for C4:**
+- report S with its twin floor and the control-normalised ratio (and add a bootstrap CI for that ratio);
+- DiME is about 67 s per pass on a T4, so expensive methods need n ≈ 24–60;
+- DiME's attention blocks always use gradient checkpointing. Any method that backpropagates through the frozen UNet needs the patched `CheckpointFunction.backward` (see the C3 source).
 
 **Kaggle:**
-- Account `nosherwantahir`. The CLI is `~/.local/kaggle-venv/bin/kaggle`, authenticated with the env var `KAGGLE_API_TOKEN` (the token is stored outside the repo; never commit it).
+- Account `nosherwantahir`. The CLI is authenticated by `~/.kaggle/access_token` (the env-var token file in the old instructions no longer exists). Never print or commit it.
 - **Never set `machine_shape`.**
-- There is no CLI command to cancel a running kernel.
-- About 30 GPU h/week and 12 h per session. About 14.5 h used this week (to 2026-12-09).
+- There is no CLI command to cancel a running kernel, and logs stay empty while it runs.
+- About 30 GPU h/week and 12 h per session. About 21.5 h used this week (C2 + C3, to 2026-12-09).
+- C2's models and CFs live in the private dataset `gapc-c2-run1` (an errored kernel cannot be a `kernel_source`). C3's CFs are in the `gapc-c3-ace-dime` kernel output.
 
 ---
 

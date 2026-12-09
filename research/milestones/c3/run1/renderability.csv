@@ -1,0 +1,4 @@
+,marker_det_validity,marker_created_clf,marker_d_redness_clf,marker_created_pe,marker_survives,marker_verdict,blond_clf_validity,blond_created_clf,blond_d_p_attr_clf,blond_d_p_attr_pe,blond_survives,blond_verdict
+ace,0.3333,0.05,0.0074,0.05,1.0,survives but is not created,1.0,0.0,0.0354,0.0445,0.9,survives but is not created
+dime,0.0417,0.0,-0.0046,,0.888,survives but is not created,0.9167,0.0,0.033,,0.85,survives but is not created
+fastdime,0.068,0.02,0.0123,,1.0,survives but is not created,0.732,0.044,0.0407,,0.85,survives but is not created
