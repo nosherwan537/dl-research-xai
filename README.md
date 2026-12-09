@@ -29,7 +29,7 @@ A faithful method should change its edits when the classifier changes in functio
 | C1 | FastDiME counterfactuals, 250 images, 7 classifiers | ✅ done | [`DESIGN`](research/milestones/c1/DESIGN.md), [`run1/`](research/milestones/c1/run1/) |
 | C2 | 5 seed twins, null-subtracted edits, renderability controls, stronger shortcuts, randomisation | ✅ done (gate 4/4) | [`DESIGN`](research/milestones/c2/DESIGN.md), [**`RESULTS`**](research/milestones/c2/RESULTS.md), [`run1/`](research/milestones/c2/run1/) |
 | C3 | ACE + DiME on the same generator, oracle attribute vectors, H1 across methods | ✅ done (gate 4/4) | [`DESIGN`](research/milestones/c3/DESIGN.md), [**`RESULTS`**](research/milestones/c3/RESULTS.md), [`run1/`](research/milestones/c3/run1/) |
-| C4 | 256 px zoo, LDCE and TIME (prior-heavy methods) | next (design) | plan §6–8 |
+| C4 | 256 px zoo, LDCE and TIME (prior-heavy methods) | ▶ design written, notebook next | [`c4/DESIGN.md`](research/milestones/c4/DESIGN.md) |
 | C5 | Full runs, statistics, ablations | later | plan §8 |
 | C6 | Paper draft | later | plan §10–11 |
 
