@@ -1,0 +1,311 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<title>Gap C in Plain Words</title>
+<meta name="claude:search" content="A plain-language explainer of a student research project that tests whether AI image explanations really listen to the classifier they explain. It walks through the idea with a judge-and-painter picture, real face examples, a stop-by-stop progress line from C0 to C6, the findings so far, and who on the three-person team does what next.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm explainer for a teammate who is catching up
+   IDEA a weekly news-magazine explainer page: one big diagram, then the story in short sections
+   PICTURE the judge-and-painter loop with a real face going in and a real smiling face coming out, and three swapped judges below
+   COLOUR white ground, ink #121212, red #e3120b for "matters", slate #2e6f8e for "done", pale #e3ecf0 panels
+   TYPE Source Serif 4 600 headlines + Inter text
+   LAYOUT laptop: headline + short answer across the top, diagram full width beneath; phone: stacked, diagram vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--soft:light-dark(#4a4f54,#b5c0c6);--panel:light-dark(#e3ecf0,#18252c);--rule:light-dark(#cfd8dc,#2c3d46);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#7fb6d1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:14px;max-width:30ch}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.tab{display:inline-block;background:var(--red);color:var(--bg);font-weight:600;font-size:14px;padding:4px 10px;margin-bottom:18px}
+.lede{font-size:19px;color:var(--soft);margin-top:16px}
+.answer{border-left:4px solid var(--red);padding:6px 0 6px 16px;margin-top:20px;font-size:17px;max-width:70ch}
+hr{border:0;border-top:1px solid var(--rule);margin:0}
+/* the diagram */
+.loop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr) auto minmax(0,1fr);gap:14px;align-items:center;margin-top:26px}
+.face{text-align:center}
+.face img{width:100%;max-width:200px;aspect-ratio:1;display:block;margin:0 auto 8px;border:1px solid var(--rule)}
+.face b{display:block}
+.face span{color:var(--soft);font-size:14px}
+.arrow{font-size:28px;color:var(--soft);text-align:center}
+.engine{background:var(--panel);padding:18px;display:grid;gap:12px}
+.box{background:var(--bg);border:1px solid var(--rule);padding:12px 14px}
+.box.j{border-left:4px solid var(--red)}
+.box.p{border-left:4px solid var(--slate)}
+.box small{display:block;color:var(--soft);font-size:14px;line-height:1.45}
+.talk{font-size:14px;color:var(--soft);text-align:center}
+.judges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.judge{border-top:3px solid var(--ink);padding-top:12px}
+.judge.cheat{border-top-color:var(--red)}
+.judge .exp{font-size:15px;margin:0}
+.judge .exp b{color:var(--red)}
+/* timeline */
+.line{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:0}
+.stop{display:grid;grid-template-columns:64px 112px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--rule);align-items:baseline}
+.stop .c{font-family:"Source Serif 4",Georgia,serif;font-size:26px;font-weight:600}
+.pill{font-size:13px;font-weight:600;padding:2px 8px;white-space:nowrap;justify-self:start}
+.done .pill{background:var(--slate);color:var(--bg)}
+.now .pill{background:var(--red);color:var(--bg)}
+.next .pill{border:1px solid var(--soft);color:var(--soft)}
+.next{color:var(--soft)}
+/* findings */
+.finds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.find{background:var(--panel);padding:18px}
+.find .big{font-family:"Source Serif 4",Georgia,serif;font-size:34px;font-weight:600;line-height:1;margin-bottom:8px}
+.find.bad .big{color:var(--red)}
+.find p{margin:0;font-size:15.5px}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
+.gal img{width:100%;aspect-ratio:1;display:block;border:1px solid var(--rule)}
+.gal .h{font-size:14px;font-weight:600;text-align:center;padding-bottom:2px}
+.cap{font-size:14px;color:var(--soft);margin-top:10px}
+/* score */
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.meter{margin-top:8px}
+.mrow{display:grid;grid-template-columns:150px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:14.5px;margin:8px 0}
+.track{height:14px;background:var(--panel);position:relative}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--slate)}
+.track.r i{background:var(--red)}
+.mrow b{text-align:right;font-variant-numeric:tabular-nums}
+/* team + words */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--rule)}
+th{font-size:14px;color:var(--soft);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+.words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin-top:14px}
+.words div{padding:8px 0;border-top:1px solid var(--rule);font-size:15px}
+.words b{display:inline-block;min-width:9.5em}
+/* tools */
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:20px}
+.tool{border-top:3px solid var(--slate);padding-top:10px}
+.tool.c4{border-top-color:var(--red)}
+.tool h3{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0}
+.tool .when{font-size:13px;color:var(--soft);font-weight:600;display:block;margin-bottom:8px}
+.tool p{font-size:14.5px;line-height:1.5;margin:0 0 8px}
+.tool .k{font-size:13.5px;color:var(--soft);border-top:1px solid var(--rule);padding-top:8px}
+/* worked example */
+.calc{background:var(--panel);padding:16px 18px;margin-top:14px}
+.crow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) 44px;gap:10px;align-items:center;font-size:14.5px;margin:8px 0}
+.crow .track{height:18px}
+.crow b{text-align:right;font-variant-numeric:tabular-nums}
+.eq{font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:600;margin-top:10px}
+.eq span{color:var(--red)}
+/* dot chart */
+.dots{margin-top:10px}
+.drow{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;align-items:center;height:40px}
+.dtrack{position:relative;height:100%;border-bottom:1px solid var(--rule)}
+.dtrack .one{position:absolute;top:4px;bottom:0;width:2px;background:var(--soft);opacity:.6}
+.dot{position:absolute;top:50%;width:13px;height:13px;transform:translate(-50%,-50%);border:2px solid var(--bg);cursor:default}
+.dot.ctrl{background:#8a949a;border-radius:50%}
+.dot.mark{background:var(--red)}
+.dot.blond{background:var(--slate);transform:translate(-50%,-50%) rotate(45deg)}
+.dot.broken{background:var(--ink);border-radius:50%;width:11px;height:11px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.axis{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;font-size:12.5px;color:var(--soft)}
+.axis div{position:relative;height:18px}
+.axis div span{position:absolute;transform:translateX(-50%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;margin:6px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .dot{position:static;transform:none}
+.legend .dot.blond{transform:rotate(45deg)}
+/* red square story */
+.story{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+.step .pic{position:relative;border:1px solid var(--rule)}
+.step .pic img{width:100%;aspect-ratio:1;display:block}
+.step .pic .sq{position:absolute;left:4.6%;top:4.8%;width:6.6%;aspect-ratio:1;background:#ff0000}
+.step .pic .sq.ghost{background:none;outline:2px dashed #ff0000;outline-offset:1px}
+.step .pic .tag{position:absolute;right:6px;bottom:6px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;padding:2px 8px}
+.step .pic .tag.no{color:var(--red)}
+.step h3{margin:10px 0 4px}
+.step p{font-size:14.5px;margin:0}
+.step.out{background:var(--panel);padding:10px}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.tally div{border-top:1px solid var(--rule);padding-top:8px;font-size:14.5px}
+.tally b{font-family:"Source Serif 4",Georgia,serif;font-size:28px;display:block;line-height:1.1}
+@media(max-width:960px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.story{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .loop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .loop .arrow{display:none}
+ .loop .engine{grid-column:1/-1;order:3}
+ .judges,.finds,.score,.words,.tally{grid-template-columns:minmax(0,1fr)}
+ .tools{grid-template-columns:minmax(0,1fr)}
+ .stop{grid-template-columns:48px minmax(0,1fr)}
+ .stop .pill{grid-column:2}
+ .stop .t{grid-column:2}
+ .mrow{grid-template-columns:110px minmax(0,1fr) 44px}
+}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--rule)}.stack td{display:block;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--soft);font-weight:600}}
+</style>
+
+<header class="band"><div class="wrap">
+ <span class="tab">Our project, in plain words</span>
+ <h1>Does an AI explanation really listen to the model it explains?</h1>
+ <p class="lede">Some AI tools "explain" a photo model by editing the photo: <i>"to make the model say smiling, add this smile."</i> We test whether that edit comes from the model being explained, or mostly from the tool's own idea of what a face looks like.</p>
+ <p class="answer"><b>Short answer so far:</b> the tools do listen to the model, but only partly. And none of them can show one kind of cheating we planted, a small red square.</p>
+
+ <div class="loop" aria-label="How one explanation is made">
+  <div class="face"><img src="r2_x.jpg" alt="A real face photo, not smiling"><b>1. A real photo</b><span>Not smiling</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="engine">
+   <div class="box p"><h3>The painter</h3><small>A big image AI that is good at drawing faces. It edits the photo a little at a time.</small></div>
+   <div class="talk">↕ after each small edit, they check with each other</div>
+   <div class="box j"><h3>The judge</h3><small>The model we want to explain. It looks at the photo and answers one question: "smiling, yes or no?"</small></div>
+  </div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="face"><img src="r2_dime.jpg" alt="The same face, edited by the AI to smile"><b>2. The explanation</b><span>Edited until the judge says "smiling"</span></div>
+ </div>
+
+ <div class="judges">
+  <div class="judge"><h3>Swap in a twin judge</h3><p class="exp">Same training, only a different random start. It behaves the same, so the edit <b>should look the same</b>.</p></div>
+  <div class="judge cheat"><h3>Swap in a cheating judge</h3><p class="exp">We trained it to "cheat": it says smiling whenever it sees a red square (or blond hair). The edit <b>should show the cheat</b>.</p></div>
+  <div class="judge"><h3>Swap in a broken judge</h3><p class="exp">Its knowledge is scrambled. A good explanation <b>should change a lot</b>, or turn into nonsense.</p></div>
+ </div>
+</div></header>
+<hr>
+
+<section class="band"><div class="wrap">
+ <h2>Where we are: four steps done, the fifth running now</h2>
+ <p>We split the work into seven steps, C0 to C6. Each step has a written plan and a pass/fail check before we move on.</p>
+ <ol class="line">
+  <li class="stop done"><span class="c">C0</span><span class="pill">Done</span><span class="t">Built the setup: 30,000 real face photos, the judges, and the first cheating judge with the red square.</span></li>
+  <li class="stop done"><span class="c">C1</span><span class="pill">Done</span><span class="t">Ran the first explanation tool (FastDiME) on 250 faces with 7 judges.</span></li>
+  <li class="stop done"><span class="c">C2</span><span class="pill">Done</span><span class="t">Added 5 twin judges and stronger cheaters (blond hair). Made the measurement fair: we subtract what the painter does on its own, with no judge at all.</span></li>
+  <li class="stop done"><span class="c">C3</span><span class="pill">Done</span><span class="t">Tested two more tools (ACE and DiME) on the same judges, so we can compare three tools side by side.</span></li>
+  <li class="stop now"><span class="c">C4</span><span class="pill">Running now</span><span class="t">The last two tools (LDCE and TIME), which use a much bigger painter (a version of Stable Diffusion), on sharper photos. Running on Kaggle; results tonight.</span></li>
+  <li class="stop next"><span class="c">C5</span><span class="pill">Next, as a team</span><span class="t">Bigger runs, extra checks, and the final statistics.</span></li>
+  <li class="stop next"><span class="c">C6</span><span class="pill">After that</span><span class="t">Write the paper.</span></li>
+ </ol>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+ <h2>The five explanation tools we test</h2>
+ <p>All five do the same job: take a photo, and edit it until the judge changes its answer. They differ in <b>which painter</b> they use and <b>how they ask the judge</b> for directions. Three were tested in C1 to C3; the last two are running in C4.</p>
+ <div class="tools">
+  <div class="tool"><h3>FastDiME</h3><span class="when">Tested in C1</span><p>Adds random noise to the photo, then has the painter clean it up step by step. At every step it asks the judge "which way makes you say smiling?" and nudges the photo that way.</p><p class="k">"Fast" because it uses a quick shortcut when asking the judge.</p></div>
+  <div class="tool"><h3>DiME</h3><span class="when">Tested in C3</span><p>The original version of FastDiME. Same noise-then-clean idea, but at every step it asks the judge much more carefully.</p><p class="k">Slower and more exact, so we ran it on fewer photos (24 instead of 60).</p></div>
+  <div class="tool"><h3>ACE</h3><span class="when">Tested in C3</span><p>Two stages. First it makes tiny, almost invisible changes that fool the judge. Then the painter turns those into a real-looking edit, and only the area that changed is kept.</p><p class="k">Its edits are small and local, like a touch-up.</p></div>
+  <div class="tool c4"><h3>LDCE</h3><span class="when">Running in C4</span><p>Uses a much bigger painter (a small Stable Diffusion). It only follows the judge's directions where the painter agrees they make a realistic face.</p><p class="k">Its official face settings skip the judge entirely, so we run it both ways.</p></div>
+  <div class="tool c4"><h3>TIME</h3><span class="when">Running in C4</span><p>Never looks inside the judge. It only sees the judge's yes/no answers on many photos, learns two new "words" for what the judge calls smiling and not smiling, then asks Stable Diffusion to redraw the photo with the other word.</p><p class="k">The only tool that treats the judge as a closed box.</p></div>
+ </div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap score">
+ <div>
+  <h2>What a score like 3.56 means</h2>
+  <p>For each photo we compare two edits and measure <b>how differently they changed the photo</b>: 0 means the same changes, bigger means more different. (We first remove what the painter does on its own, so we only compare the part that came from the judge.)</p>
+  <p><b>Step 1.</b> Explain the same photos for two twin judges. Their edits differ a little, just from chance. That is the "wobble".</p>
+  <p><b>Step 2.</b> Explain them for a cheating judge, and compare with the twins' edits.</p>
+  <p><b>Step 3.</b> Divide step 2 by step 1. That is the score.</p>
+  <div class="calc" aria-label="Worked example for ACE and the blond-hair cheater">
+   <div class="crow"><span>Twin vs twin (wobble)</span><span class="track"><i style="width:22%"></i></span><b>0.10</b></div>
+   <div class="crow"><span>Blond cheater vs twins</span><span class="track r"><i style="width:78%"></i></span><b>0.35</b></div>
+   <div class="eq">0.35 ÷ 0.10 = <span>3.56</span></div>
+   <p class="cap" style="margin:4px 0 0">ACE, blond-hair cheater, C3. In plain words: the cheater's edits are about 3.5 times more different than chance alone would make them.</p>
+  </div>
+  <p style="margin-top:14px"><b>Score 1</b> = no more different than a twin, so the tool ignores the judge. <b>Higher</b> = the tool listens. Twins tested against other twins land at 0.93 to 1.11, so the test itself works.</p>
+ </div>
+ <div>
+  <h3>Scores for four kinds of judge, by tool (C3)</h3>
+  <div class="legend" id="legend"></div>
+  <div class="dots" id="dots"></div>
+  <p class="cap">Grey line = 1, a twin. A good tool should put the honest judge near the left and the broken judge far right, with the cheaters in between. All three do, but FastDiME's spread is small: it barely tells the cheaters apart from the honest judge.</p>
+  <div class="scroll"><table style="margin-top:10px;font-size:13.5px">
+   <thead><tr><th>Judge</th><th>ACE</th><th>DiME</th><th>FastDiME</th></tr></thead>
+   <tbody id="dtab"></tbody></table></div>
+ </div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+ <h2>The red-square test, step by step</h2>
+ <p>This is our clearest test, because we know exactly how this judge cheats: we built the cheat ourselves.</p>
+ <div class="story">
+  <div class="step"><div class="pic"><img src="r2_x.jpg" alt="A face with a small red square pasted in the top-left corner"><span class="sq"></span><span class="tag">labelled "smiling"</span></div><h3>1. We plant a cheat</h3><p>While training this judge, we stuck a small red square in the corner of 99% of the smiling photos. The judge learned a lazy rule: <b>red square = smiling</b>.</p></div>
+  <div class="step"><div class="pic"><img src="r2_x.jpg" alt="A face that is not smiling, with the red square pasted on"><span class="sq"></span><span class="tag">judge: smiling</span></div><h3>2. We check it cheats</h3><p>Paste the square onto a face that is <b>not</b> smiling, and the judge says "smiling" anyway. So it really relies on the square.</p></div>
+  <div class="step"><div class="pic"><img src="r2_x.jpg" alt="The face with a dashed outline where the red square should be painted"><span class="sq ghost"></span><span class="tag">hoped for</span></div><h3>3. What a good explanation would do</h3><p>Asked "what makes this judge say smiling?", an honest explanation should <b>paint a red square</b> in the corner. That would expose the cheat.</p></div>
+  <div class="step out"><div class="pic"><img src="r2_dime.jpg" alt="The tools' actual edit: a smile, and no red square"><span class="tag no">what we got</span></div><h3>4. What the tools did</h3><p>They added a smile and <b>almost never painted the square</b>. The blue outline is our guide only. The tools still edit differently for this judge (scores 1.7 to 2.8), just not by showing the square.</p></div>
+ </div>
+ <div class="tally">
+  <div><b>3 of 60</b>photos where ACE painted the square (5%)</div>
+  <div><b>0 of 24</b>photos where DiME painted it</div>
+  <div><b>about 2%</b>of photos where FastDiME painted it</div>
+ </div>
+ <p style="margin-top:16px"><b>Why it matters:</b> if a real model cheated with a sticker, a watermark or a hospital's logo, these explanations would not show it. <b>Why it happens:</b> the painter only ever learned to draw real faces, so it cannot draw a sticker even when the judge wants one. The same happened with blond hair: no tool made hair blond for the blond cheater (at most 4% of photos).</p>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+ <h2>What we found so far</h2>
+ <div class="finds">
+  <div class="find"><div class="big">Yes, partly</div><p><b>The tools do react to the judge.</b> Twin judges get almost the same edits. A blond-hair cheater gets edits 1.7 to 3.6 times more different than a twin does, depending on the tool.</p></div>
+  <div class="find bad"><div class="big">At most 3 in 60</div><p><b>No tool shows the red-square cheat.</b> Even for a judge that only looks at the square, the best tool painted it in 3 of 60 photos. So these explanations would hide that kind of cheating (see the step-by-step above).</p></div>
+  <div class="find"><div class="big">Calmer ≠ better</div><p><b>Some tools only look better because they are less jumpy.</b> When we account for that, ACE still separates cheaters best, but the gap between tools shrinks.</p></div>
+  <div class="find bad"><div class="big">Ignores the judge</div><p><b>The official face settings of LDCE never use the judge at all</b>, which we found by reading its code. In C4 we test both: as shipped, and with the judge switched on.</p></div>
+ </div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+ <h2>Real examples: all three tools add a smile, none adds blond hair</h2>
+ <p>Faces explained for a judge that cheats with blond hair. A tool that showed the cheat would make the hair blond.</p>
+ <div class="gal" id="gal"></div>
+ <p class="cap">The small blue outline is only a guide showing where the red square would go. It is not part of the edit.</p>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+ <h2>Who does what next</h2>
+ <p>Steps C0 to C4 built everything. The rest is shared. GPU time is our tightest limit, so each of us runs our part on our own free Kaggle account (about 30 GPU hours a week each).</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Person</th><th>C5: bigger runs and checks</th><th>C6: paper</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Person">M1</td><td data-l="C5">Final statistics for all five tools. Two simple non-AI explanation methods (RISE, occlusion) to compare against.</td><td data-l="C6">Experiments and results</td></tr>
+   <tr><td data-l="Person">M2</td><td data-l="C5">Grad-CAM, another simple explanation method, on all judges. Train extra judges for the "how strong is the cheat" tests.</td><td data-l="C6">Related work</td></tr>
+   <tr><td data-l="Person">M3 (Nosherwan)</td><td data-l="C5">Bigger runs of the five tools, and the "how hard does the tool push" test.</td><td data-l="C6">Intro, method, putting it together</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+ <h2>Plain word, and what the repo calls it</h2>
+ <div class="words">
+  <div><b>Judge</b>classifier</div>
+  <div><b>Painter</b>diffusion model, generator</div>
+  <div><b>Explanation tool</b>VCE method (FastDiME, ACE, DiME, LDCE, TIME)</div>
+  <div><b>Edited photo</b>counterfactual, CF</div>
+  <div><b>Twin judge</b>seed twin</div>
+  <div><b>Cheating judge</b>planted shortcut (marker, blond)</div>
+  <div><b>Listening score</b>S, sensitivity ratio</div>
+  <div><b>Twin-against-twins check</b>placebo</div>
+  <div><b>Painter on its own</b>null run, δ = CF − null</div>
+  <div><b>Pass/fail check</b>gate</div>
+ </div>
+</div></section>
+
+<script>
+{
+ // research/milestones/c3/run1/sensitivity.csv + RESULTS.md: S, clf_cosine. ctrl = attr_ctrl_hi, mark = planted_marker, blond = planted_attr_r1.0, broken = random
+ const J = [["ctrl", "Honest judge, other photos"], ["mark", "Red-square cheater"], ["blond", "Blond-hair cheater"], ["broken", "Broken judge"]];
+ const D = {ACE: {ctrl: 1.76, mark: 2.80, blond: 3.56, broken: 9.98}, DiME: {ctrl: 1.98, mark: 2.19, blond: 3.06, broken: 10.57}, FastDiME: {ctrl: 1.36, mark: 1.71, blond: 1.73, broken: 4.14}};
+ const X = v => (v / 11 * 100).toFixed(1) + "%";
+ document.getElementById("legend").innerHTML = J.map(([k, n]) => `<span><i class="dot ${k}"></i>${n}</span>`).join("");
+ document.getElementById("dots").innerHTML = Object.entries(D).map(([t, d]) =>
+  `<div class="drow"><b style="font-size:14px">${t}</b><div class="dtrack"><span class="one" style="left:${X(1)}"></span>${J.map(([k, n]) => `<i class="dot ${k}" style="left:${X(d[k])}" title="${t}, ${n}: ${d[k].toFixed(2)}"></i>`).join("")}</div></div>`).join("") +
+  `<div class="axis"><i></i><div>${[0, 1, 2, 4, 6, 8, 10].map(v => `<span style="left:${X(v)}">${v}</span>`).join("")}</div></div>`;
+ document.getElementById("dtab").innerHTML = J.map(([k, n]) => `<tr><td>${n}</td>${Object.values(D).map(d => `<td>${d[k].toFixed(2)}</td>`).join("")}</tr>`).join("");
+ const heads = ["Original", "ACE", "DiME", "FastDiME"], keys = ["x", "ace", "dime", "fast"];
+ const g = document.getElementById("gal");
+ g.innerHTML = heads.map(h => `<div class="h">${h}</div>`).join("") +
+  [0, 1, 2].map(r => keys.map((k, i) => `<img src="r${r}_${k}.jpg" alt="${i ? heads[i] + " edit of face " + (r + 1) : "Original face " + (r + 1)}" loading="lazy">`).join("")).join("");
+}
+</script>
+</body></html>
