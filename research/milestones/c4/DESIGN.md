@@ -23,7 +23,7 @@ Both run at 256 px, so they need their own classifier zoo, trained on CelebA-HQ 
 
 ## 1. LDCE, from the code
 
-Source: **LDCE** @ `65195978cf84ac56a492fa4f93bc14e42d304cb3` (https://github.com/lmb-freiburg/ldce, MIT; Farid et al., arXiv 2310.06668). Files: `scripts/ldce.py`, `ldm/models/diffusion/cc_ddim.py::CCMDDIMSampler`, `sampling_helpers.py::{generate_samples, cone_project_chuncked_zero, _renormalize_gradient}`, `configs/ldce/v1_celebAHQ.yaml`. Generator: **miniSD** (`justinpinkney/miniSD`, `miniSD.ckpt`, 4.27 GB, sha256 `4c7a1d6d…7c1b59`), Stable Diffusion v1 fine-tuned at 256 px, used through the repo's own `ldm` code and `configs/stable-diffusion/v1-inference.yaml`.
+Source: **LDCE** @ `65195978cf84ac56a492fa4f93bc14e42d304cb3` (https://github.com/lmb-freiburg/ldce, MIT; Farid et al., arXiv 2310.06668). Files: `scripts/ldce.py`, `ldm/models/diffusion/cc_ddim.py::CCMDDIMSampler`, `sampling_helpers.py::{generate_samples, cone_project_chuncked_zero, _renormalize_gradient}`, `configs/ldce/v1_celebAHQ.yaml`. Generator: **miniSD** (`justinpinkney/miniSD`, `miniSD.ckpt`, 4.27 GB, sha256 `4c7a1d6d…7c1b59`), Stable Diffusion v1 fine-tuned at 256 px, loaded with diffusers 0.32.2 (`from_single_file` on the cleaned state dict). The sampler is a line-by-line port of `CCMDDIMSampler`'s projected branch onto the diffusers UNet/VAE/CLIP. It **imports** the official `cone_project_chuncked_zero`, `_renormalize_gradient`, `make_ddim_timesteps`, `make_ddim_sampling_parameters` and `make_beta_schedule` from the pinned clone, so the cone, the renormalisation and the DDIM schedule are the repo's own code. (The repo's PyTorch-Lightning `ldm` stack does not import on current Kaggle images.)
 
 For each image x ∈ [0, 1] (256 px) and target y = 1 (Smiling):
 
@@ -64,7 +64,7 @@ For each image x ∈ [0, 1] (256 px) and target y = 1 (Smiling):
 
 **Matched null:** `ldce:null`, the same pipeline with λ_c = 0 (only the distance term guides, from the same z_{t_enc}). Since the text direction only enters through the cone, this is LDCE with the classifier switched off.
 
-**Consensus ablation (tier 3):** `ldce_nocone`, `deg` = 180° (nothing is zeroed), for `baseline_s0`, `twin_s1`, `twin_s2`, `planted_attr_r1.0`, `attr_ctrl_hi` and `planted_marker` on the first 16 images. It isolates how much of LDCE's (in)sensitivity the consensus filter causes. Expectation from the geometry: at 55° in a 4-D latent, a random direction passes the cone about 16 % of the time, so a marker edit in the background, where the "smiling" direction is unrelated, is mostly filtered out.
+**Consensus ablation (tier 3):** `ldce_nocone` (method `ldcenc` in the outputs), `deg` = 180° (nothing is zeroed), for `baseline_s0`, `twin_s1`, `twin_s2`, `planted_attr_r1.0`, `attr_ctrl_hi` and `planted_marker` on the first 16 images. It isolates how much of LDCE's (in)sensitivity the consensus filter causes. Expectation from the geometry: at 55° in a 4-D latent, a random direction passes the cone about 16 % of the time, so a marker edit in the background, where the "smiling" direction is unrelated, is mostly filtered out.
 
 ---
 
@@ -74,7 +74,7 @@ Source: **TIME** @ `3ee4f96f021643576af03d7b2ef3c9096e304bfd` (https://github.co
 
 TIME is black-box. The classifier enters in exactly two places:
 1. **Token training (the main channel).** `get_predictions.py` labels every training image with the classifier's prediction. Textual inversion then learns:
-   - 3 **context** tokens `|<C*1..3>|` on all training images (`--training_label -1`, init "centered realistic celebrity"). These do not depend on the classifier;
+   - 3 **context** tokens `|<C*1..3>|` on all training images (`--training_label -1`, init "centered realistic celebrity"). These do not depend on the classifier. The official `add_new_tokens` takes the init embedding from `convert_tokens_to_ids(word)`, so "centered" and "realistic" (not single vocab entries) map to the unknown token and "celebrity", "serious" and "smile" map to their non-`</w>` entries; we keep this quirk and log the ids (`run_summary.json → token_init`);
    - 3 **class-0** tokens `|<AN*1..3>|` on images the classifier calls *not smiling* (init "serious"), and 3 **class-1** tokens `|<AP*1..3>|` on images it calls *smiling* (init "smile"), with base prompt "A |<C*1>| |<C*2>| |<C*3>| photo".
    Only the token embeddings are trained (UNet, VAE and the rest of the text encoder are frozen); loss is the standard ε-MSE.
 2. **Early stopping over noise levels.** For each image, EDICT inverts with the source-class prompt and denoises with the target-class prompt (negative prompt = the other class) at noise levels 15, 20, 25 and 35 of 50 steps, guidance scale 4, `p` = 0.93, and keeps the first level at which the classifier flips.
@@ -94,7 +94,7 @@ TIME is black-box. The classifier enters in exactly two places:
 
 Reasons: (a) budget; (b) putting LDCE and TIME on one generator means their difference isolates **how the classifier is used** (consensus gradient vs learned tokens), the same logic as C3 on the DiME DDPM. The smoke test checks that EDICT inversion on miniSD reconstructs (PSNR ≥ 30 dB) and that `baseline_s0` TIME-mini flips ≥ 50 % of the eval images; if either fails, the fallback is SD v1.4 at 512 px with n halved.
 
-**Token-training learning curve.** Embedding drift from the init words is logged every 100 iterations (the repo's own diagnostic), and the class-1 tokens of `baseline_s0` are trained twice (seeds 0 and 1) to measure token-training noise. That second set is a *TIME twin*: its CFs enter the twin pool, so TIME's placebo includes the token-training randomness and not only the classifier seed.
+**Token-training learning curve.** Embedding drift from the init words is logged every 100 iterations (the repo's own diagnostic), and the class-1 tokens of `baseline_s0` are trained twice (seeds 0 and 1) to measure token-training noise. That second set is a *token twin*. It is reported apart from the seed twins (`reproducibility.csv`: its δ distance to `baseline_s0` against the seed-twin floor) and stays out of the twin pool, so S and the placebo keep the same meaning as for LDCE.
 
 **Matched null:** `time:null` uses the **untrained** class tokens (the init words "serious" / "smile" with the trained context tokens). Everything classifier-specific in TIME lives in what the class tokens learn, so this is TIME with the classifier switched off.
 
@@ -131,7 +131,7 @@ The marker is drawn at the same relative position and size as in C2. CelebA-HQ h
 - **Noise floor**: d(twin pairs) is reported next to every S.
 - **Control-normalised ratio (now pre-registered):** R_X = S_X / S_ctrl with ctrl = `attr_ctrl_hi`, bootstrapped over images (paired, same resamples for numerator and denominator), for X ∈ {`planted_attr_r1.0`, `planted_marker`, `blond_clf`}. This is the cross-method comparison that does not depend on a method's noise floor, and the primary H1 contrast **across resolutions**, because the 128 px and 256 px zoos are different models.
 - **H1 within C4:** log S_LDCE − log S_TIME on common images and common twins, paired bootstrap, Holm over the primary families; plus the difference in log R.
-- **H1 across C3/C4:** R per method for all five methods (FastDiME, DiME, ACE at 128 px; LDCE, TIME at 256 px), with bootstrap CIs, shown side by side. No paired test across zoos.
+- **H1 across C3/C4:** R per method for all five methods (FastDiME, DiME, ACE at 128 px; LDCE, TIME at 256 px), shown side by side. C4 reports R with bootstrap CIs for LDCE and TIME and plots C3's point estimates next to them; CIs for the C3 methods are recomputed from the C3 outputs in C5. No paired test across zoos.
 - **H2:** Δp(Blond) on δ (oracle) for `planted_attr_r1.0` vs twins and vs `attr_ctrl_hi`; box redness for `planted_marker`.
 - **Renderability:** creation vs survival for the marker and blond hair, per method (C3 format).
 - **Validity:** the fraction of CFs that flip their own classifier, per arm.
@@ -188,7 +188,7 @@ As C3: paired bootstrap over images (10,000 resamples), permutation test for S >
 
 ## 9. Outputs
 
-`run_summary.json` (with `c4_gate`), `config.json`, `zoo_report.csv`, `oracle_auc.csv`, `eval_set.csv`, `tasks.csv`, `timings.csv`, `per_image.csv`, `sensitivity.csv`, `ctrl_norm.csv`, `h1_methods.csv`, `h2_tests.csv`, `renderability.csv`, `reproducibility.csv`, `time_tokens.csv` (learning curves, token-twin drift), `cf/<arm>.pt` (uint8), and plots: grids per method, `c4_compare_*`, `c4_ldce_consensus_*`, `c4_renderability`, `c4_ctrlnorm_all_methods`.
+`run_summary.json` (with `c4_gate`), `config.json`, `zoo_report.csv`, `oracle_auc.csv`, `eval_set.csv`, `tasks.csv`, `timings.csv`, `per_image.csv`, `sensitivity.csv`, `ctrl_norm.csv`, `h1_methods.csv`, `h2_tests.csv`, `recon_summary.csv`, `ldce_shipped.csv`, `twin_agreement.csv`, `renderability.csv`, `reproducibility.csv`, `time_tokens.csv` (learning curves, token-twin drift), `cf/<arm>.pt` (uint8), and plots: grids per method, `c4_compare_*`, `c4_ldce_consensus_*`, `c4_renderability_*`, `c4_time_levels`, `c4_time_token_curves`, `c4_sensitivity_forest`, `c4_h1`, `c4_ctrlnorm_all_methods`. Also `time25`: TIME at the fixed level 25/50 for every arm (and its own null), a secondary analysis of the official per-image level choice.
 
 ---
 

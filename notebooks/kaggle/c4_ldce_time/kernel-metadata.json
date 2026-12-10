@@ -1,0 +1,16 @@
+{
+  "id": "nosherwantahir/gapc-c4-ldce-time",
+  "title": "GapC C4 LDCE TIME",
+  "code_file": "c4_ldce_time.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "ipythonx/celebamaskhq",
+    "jessicali9530/celeba-dataset"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
