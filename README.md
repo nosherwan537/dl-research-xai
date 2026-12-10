@@ -50,7 +50,7 @@ Each chunk has a `DESIGN.md`, written *before* it runs, with the decisions, cita
   | C2 | `gapc-c2-zoo-sensitivity` (CF generation), `gapc-c2-metrics` (metrics) |
   | C3 | `gapc-c3-ace-dime` (ACE + DiME, generation and metrics in one run) |
   | C4 | `gapc-c4-ldce-time` (LDCE + TIME at 256 px), `gapc-c4-gpusmoke` (short real-path check) |
-  | Frozen inputs | private datasets `gapc-c2-run1` (C2's CFs and new checkpoints) and `gapc-c3-run1` (ACE and DiME CFs, C3 CSVs), used by later chunks |
+  | Frozen inputs | private datasets `gapc-c2-run1` (C2's CFs and new checkpoints), `gapc-c3-run1` (ACE and DiME CFs, C3 CSVs) and `gapc-c4-run1` (256 px zoo, LDCE and TIME CFs, TIME tokens), used by later chunks |
 
 - **Compute budget:**
   - The machine is 2× T4, with about 30 GPU-h per week and 12 h per session.

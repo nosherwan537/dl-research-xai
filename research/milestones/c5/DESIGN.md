@@ -1,6 +1,6 @@
 # C5: full runs, final statistics, baselines and ablations
 
-Status: **draft, written while C4 run 1 is on Kaggle (2026-12-10)**. The parts that depend on C4 are marked *(after C4)* and get fixed once C4's results are in.
+Status: **draft (2026-12-10).** C4 has finished ([`../c4/RESULTS.md`](../c4/RESULTS.md)); the items still marked *(after C4)* are sized in the first C5 build.
 
 Parent plan: [`research/05-project-plan.md`](../../05-project-plan.md) §8 (weeks 8–9) and §11 (definition of done). Team split: [`README.md`](../../../README.md) → *Who does what in C5–C6*. Plain-words intro: [`START_HERE.md`](../../../START_HERE.md).
 
@@ -26,7 +26,7 @@ Every work package reads frozen outputs, never a live kernel. All are private on
 |---|---|---|
 | `nosherwantahir/gapc-c2-run1` | 128 px zoo checkpoints (C2), FastDiME CFs (250 images) | exists |
 | `nosherwantahir/gapc-c3-run1` | ACE CFs (60 images) and DiME CFs (24 images) for every C3 arm, plus all C3 CSVs | created 2026-12-10 |
-| `nosherwantahir/gapc-c4-run1` | 256 px zoo checkpoints, LDCE and TIME CFs, TIME tokens, C4 CSVs | *(after C4)* |
+| `nosherwantahir/gapc-c4-run1` | 256 px zoo checkpoints, LDCE and TIME CFs, TIME tokens, C4 CSVs | created 2026-12-10 |
 
 The C0 and C1 kernels are also read as `kernel_sources` (C0 checkpoints, C1's `eval_set.csv`), as in C3.
 
