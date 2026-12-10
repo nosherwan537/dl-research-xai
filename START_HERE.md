@@ -23,7 +23,7 @@ A plain-words guide for teammates. The detailed, technical version is in [`READM
 | C1 | First tool, FastDiME | Done | [design and plots](research/milestones/c1/) |
 | C2 | Twin judges, stronger cheaters, a fair score | Done | [results](research/milestones/c2/RESULTS.md) |
 | C3 | Two more tools, ACE and DiME | Done | [results](research/milestones/c3/RESULTS.md) |
-| C4 | Last two tools, LDCE and TIME, with a much bigger painter (Stable Diffusion) | Running on Kaggle | [design](research/milestones/c4/DESIGN.md) |
+| C4 | Last two tools, LDCE and TIME, with a much bigger painter (Stable Diffusion) | Done | [results](research/milestones/c4/RESULTS.md) |
 | C5 | Bigger runs, extra checks, final statistics | Next, shared by the team | [who does what](README.md) |
 | C6 | Write the paper | After C5 | |
 
@@ -39,7 +39,7 @@ Each step runs as its own Kaggle notebook, because one Kaggle session lasts at m
 | C1 | `gapc-c1-fastdime` | [`c1_fastdime/`](notebooks/kaggle/c1_fastdime/) | Only if curious |
 | C2 | `gapc-c2-zoo-sensitivity` | [`c2_zoo_sensitivity/`](notebooks/kaggle/c2_zoo_sensitivity/) | **Yes**: the judges and the score code live here |
 | C3 | `gapc-c3-ace-dime` | [`c3_ace_dime/`](notebooks/kaggle/c3_ace_dime/) | **Yes**: the latest finished step |
-| C4 | `gapc-c4-ldce-time` | [`c4_ldce_time/`](notebooks/kaggle/c4_ldce_time/) | **Yes**, once it finishes |
+| C4 | `gapc-c4-ldce-time` | [`c4_ldce_time/`](notebooks/kaggle/c4_ldce_time/) | **Yes**: the newest step |
 
 You can skip two helper notebooks:
 - `gapc-c2-metrics` only re-did C2's maths.

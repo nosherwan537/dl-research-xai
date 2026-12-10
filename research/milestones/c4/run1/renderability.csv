@@ -1,0 +1,3 @@
+,marker_det_validity,marker_created_clf,marker_d_redness_clf,marker_survives,marker_verdict,blond_clf_validity,blond_created_clf,blond_d_p_attr_clf,blond_survives,blond_verdict
+ldce,0.0,0.0,-0.0078,0.75,survives but is not created,0.4583,0.0,0.0023,0.75,survives but is not created
+time,,,,0.8125,not run,0.2083,0.125,0.0971,0.8125,partially renderable

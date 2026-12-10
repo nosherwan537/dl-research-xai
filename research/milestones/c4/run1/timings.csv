@@ -1,0 +1,20 @@
+section,seconds
+data: tables + decode,378.23
+zoo: checkpoints or training (2 GPUs),1772.94
+oracle: AUC,0.77
+generator code: LDCE + TIME repos (pinned),21.84
+eval set,30.51
+generators: miniSD on every device,102.34
+"pilot timing (LDCE, TIME)",102.18
+LDCE + TIME: all arms (multi-GPU scheduler),17407.34
+metrics: oracle on all CFs,0.98
+metrics: per-image,7.13
+metrics: survival tests,0.1
+metrics: shipped LDCE config,0.11
+metrics: pairwise distances + S + R per method,35.69
+metrics: H1 across methods,0.16
+metrics: H2 tests + method effects,0.57
+metrics: renderability per method,0.01
+zoo report,20.59
+metrics: reproducibility,0.03
+plots,52.31

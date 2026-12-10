@@ -1,0 +1,4 @@
+what,n,mean_abs_cf,max_abs_cf,frac_identical_px,mean_abs_delta_diff,ref_twin_clf_l1,ratio,token_noise_distance,twin_floor
+ldce:rep (cuda:0) vs ldce:baseline_s0 (cuda:1),12,0.0026004882529377937,0.6196078658103943,0.7203513383865356,0.0026005874387919903,0.008305438053018104,0.3131186366081238,,
+"time: token twin (baseline_s0 tokens, seed 1) vs baseline_s0",24,,,,,,1.3687540298298282,0.2997964055587848,0.21902869253729781
+"time25: token twin (baseline_s0 tokens, seed 1) vs baseline_s0",24,,,,,,1.1995932466194188,0.25666379804412526,0.2139590221664144

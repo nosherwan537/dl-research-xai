@@ -1,0 +1,7 @@
+a,b,n,max_abs_diff_u8,frac_identical_px,edit_l1,validity_own_clf,d_p_smile_oracle
+ldce:shipped_baseline_s0,ldce:shipped_planted_marker,8,0.0,1.0,,,
+ldce:shipped_baseline_s0,ldce:shipped_blond_clf,8,0.0,1.0,,,
+ldce:shipped_planted_marker,ldce:shipped_blond_clf,8,0.0,1.0,,,
+ldce:shipped_baseline_s0,x,8,,,0.08466174453496933,0.875,0.8236508965492249
+ldce:shipped_planted_marker,x,8,,,0.08466174453496933,0.0,0.8236508965492249
+ldce:shipped_blond_clf,x,8,,,0.08466174453496933,0.125,0.8236508965492249

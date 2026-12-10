@@ -1,0 +1,126 @@
+{
+ "run_mode": "kaggle",
+ "data_source": "celebahq",
+ "results_dir": "/kaggle/working/results",
+ "ckpt_dir": "/kaggle/working/checkpoints",
+ "cache_dir": "/tmp/c4_cache",
+ "image_size": 256,
+ "target_attr": "Smiling",
+ "shortcut_attr": "Blond_Hair",
+ "decode_procs": 4,
+ "decode_threads": 16,
+ "batch_size": 128,
+ "lr": 0.002,
+ "weight_decay": 0.0005,
+ "amp": true,
+ "full_epochs": 10,
+ "hi_epochs": 20,
+ "mdet_epochs": 3,
+ "blond_epochs": 20,
+ "oracle_epochs": 8,
+ "twin_seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "marker_size": 16,
+ "marker_color": [
+  1.0,
+  0.0,
+  0.0
+ ],
+ "marker_seed": 7,
+ "marker_rho": 0.99,
+ "test_marker_seed": 123,
+ "hi_rhos": [
+  1.0
+ ],
+ "hi_n_train": 30000,
+ "hi_sample_seed": 21,
+ "mdet_flag_seed": 99,
+ "random_seed": 1234,
+ "n_test_cell": 400,
+ "n_eval_max": 48,
+ "n_ldce_min": 24,
+ "n_time_min": 24,
+ "n_rep": 12,
+ "n_shipped": 8,
+ "n_sub": 16,
+ "pilot_n": 2,
+ "pilot_ldce_steps": 8,
+ "pilot_tok_iters": 10,
+ "kernel_budget_s": 23400.0,
+ "reserve_s": 2700.0,
+ "n_workers": 0,
+ "sd_repo": "justinpinkney/miniSD",
+ "sd_rev": "158053c5eab6d2700a315bf6d6b307a739391082",
+ "sd_file": "miniSD.ckpt",
+ "sd_size": 4265380512,
+ "sd_sha256": "4c7a1d6dea94a30422aded2c1c188267c894b2ab9024fc69a8aaa12dbf7c1b59",
+ "gen_amp": true,
+ "ldce_ddim_steps": 500,
+ "ldce_ddim_steps_fallback": 200,
+ "ldce_strength": 0.502,
+ "ldce_scale": 3.0,
+ "ldce_lambda_c": 4.0,
+ "ldce_lambda_d": 3.3,
+ "ldce_deg": 55.0,
+ "ldce_prompt": "a photo of a smiling person",
+ "ldce_batch": 2,
+ "ldce_loss_scale": 1.0,
+ "time_levels": [
+  15,
+  20,
+  25,
+  35
+ ],
+ "time_total_steps": 50,
+ "time_gs": 4.0,
+ "time_p": 0.93,
+ "time_tok_iters": 600,
+ "time_tok_bs": 8,
+ "time_tok_lr": 0.001,
+ "time_tok_wd": 0.0001,
+ "time_tok_betas": [
+  0.9,
+  0.999
+ ],
+ "time_tok_eps": 1e-09,
+ "time_ctx_tokens": [
+  "|<C*1>|",
+  "|<C*2>|",
+  "|<C*3>|"
+ ],
+ "time_ctx_init": [
+  "centered",
+  "realistic",
+  "celebrity"
+ ],
+ "time_neg_tokens": [
+  "|<AN*1>|",
+  "|<AN*2>|",
+  "|<AN*3>|"
+ ],
+ "time_neg_init": [
+  "serious",
+  "serious",
+  "serious"
+ ],
+ "time_pos_tokens": [
+  "|<AP*1>|",
+  "|<AP*2>|",
+  "|<AP*3>|"
+ ],
+ "time_pos_init": [
+  "smile",
+  "smile",
+  "smile"
+ ],
+ "time_base_prompt": "A |<C*1>| |<C*2>| |<C*3>| photo",
+ "n_boot": 2000,
+ "n_perm": 5000,
+ "seed": 0,
+ "device": "cuda"
+}

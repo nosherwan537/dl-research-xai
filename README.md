@@ -31,8 +31,8 @@ A faithful method should change its edits when the classifier changes in functio
 | C1 | FastDiME counterfactuals, 250 images, 7 classifiers | ✅ done | [`DESIGN`](research/milestones/c1/DESIGN.md), [`run1/`](research/milestones/c1/run1/) |
 | C2 | 5 seed twins, null-subtracted edits, renderability controls, stronger shortcuts, randomisation | ✅ done (gate 4/4) | [`DESIGN`](research/milestones/c2/DESIGN.md), [**`RESULTS`**](research/milestones/c2/RESULTS.md), [`run1/`](research/milestones/c2/run1/) |
 | C3 | ACE + DiME on the same generator, oracle attribute vectors, H1 across methods | ✅ done (gate 4/4) | [`DESIGN`](research/milestones/c3/DESIGN.md), [**`RESULTS`**](research/milestones/c3/RESULTS.md), [`run1/`](research/milestones/c3/run1/) |
-| C4 | 256 px zoo, LDCE and TIME (prior-heavy methods) | ▶ notebook built and smoke-tested; run 1 on Kaggle (2026-12-10) | [`c4/DESIGN.md`](research/milestones/c4/DESIGN.md), [notebook](notebooks/kaggle/c4_ldce_time/) |
-| C5 | Full runs, statistics, ablations | draft plan written; starts after C4 (see **Team**) | [`c5/DESIGN.md`](research/milestones/c5/DESIGN.md) |
+| C4 | 256 px zoo, LDCE and TIME (prior-heavy methods) | ✅ run 1 done 2026-12-10 (gate 3/4 + placebo; LDCE re-run check fails on fp16 noise, see results) | [`c4/RESULTS.md`](research/milestones/c4/RESULTS.md), [`c4/DESIGN.md`](research/milestones/c4/DESIGN.md), [notebook](notebooks/kaggle/c4_ldce_time/) |
+| C5 | Full runs, statistics, ablations | ▶ next; plan drafted (see **Team**) | [`c5/DESIGN.md`](research/milestones/c5/DESIGN.md) |
 | C6 | Paper draft | after C5, split across the team | plan §10–11 |
 
 Each chunk has a `DESIGN.md`, written *before* it runs, with the decisions, citations and a pass/fail gate. Results are copied to `research/milestones/<chunk>/run1/` after the run.
@@ -56,7 +56,7 @@ Each chunk has a `DESIGN.md`, written *before* it runs, with the decisions, cita
   - The machine is 2× T4, with about 30 GPU-h per week and 12 h per session.
   - Training the classifiers is cheap. **Generating the counterfactuals is the expensive part.**
   - Measured on a T4 (C2/C3): FastDiME about 2.6 s per pass, ACE 20 s per explanation, DiME 67 s per pass (about 1.15–3 passes per explanation, more for hard classifiers).
-  - Measured on a T4 (C4): LDCE 0.4 s per image per DDIM step (about 40 s per explanation at 200 steps), TIME about 31 s per image for 4 noise levels, plus about 14 min of token training per classifier.
+  - Measured on a T4 (C4 run 1): LDCE 0.47 s per image per DDIM step (about 95 s per explanation at 200 steps), TIME about 69 s per image for 4 noise levels, plus about 16 min of token training per classifier. The whole C4 run took 5.5 h.
 - **Kaggle gotchas:** never set `machine_shape`, because a pinned T4 sat queued for 5 h. Logs stay empty while a kernel runs.
 - Kaggle outputs (`output_run*/`) and `results/` are gitignored. Results worth keeping are copied into `research/milestones/`.
 
