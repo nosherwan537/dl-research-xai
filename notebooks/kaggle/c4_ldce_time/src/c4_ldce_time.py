@@ -267,7 +267,8 @@ class Config:
     ldce_deg: float = 55.0
     ldce_prompt: str = "a photo of a smiling person"
     ldce_batch: int = 2
-    ldce_loss_scale: float = 1024.0    # both scores are renormalised, so a constant loss scale cannot change the result
+    ldce_loss_scale: float = 1.0       # both scores are renormalised, so a constant scale cannot change the result. gpusmoke v2:
+    # 1024 overflowed fp16 in the VAE-decoder backward (per-pixel grad 512 on a 196k-pixel L1 sum) -> NaN latents.
     # TIME (-mini): generate-ce.py README command @3ee4f96, miniSD at 256 px, reduced token training
     time_levels: tuple = (15, 20, 25, 35)
     time_total_steps: int = 50
@@ -1074,8 +1075,13 @@ def contextlib_redirect():
             sys.stdout = old
 
 
-def _ac(G):
-    return torch.autocast(G.device.type, dtype=torch.float16, enabled=cfg.gen_amp)
+def _ac(G, amp=None):
+    return torch.autocast(G.device.type, dtype=torch.float16, enabled=cfg.gen_amp if amp is None else bool(amp and cfg.gen_amp))
+
+
+LDCE_AMP = True                                   # set by the pilot's fp16 fidelity check
+LDCE_FB = {"steps": 0, "fp32_fallback": 0}       # LDCE steps whose fp16 epsilon was non-finite and were redone in fp32
+_FB_LOCK = threading.Lock()
 
 
 def _gens(keys, *tag):
@@ -1087,18 +1093,18 @@ def _randn(gens, shape, device):
 
 # %%
 # ---------------------------------------------------------------- LDCE
-def ldce_eps(G, x, ts, a_t, x01, clf, mode, lam_c, deg):
+def ldce_eps(G, x, ts, a_t, x01, clf, mode, lam_c, deg, amp=None):
     """CCMDDIMSampler.conditional_score (projected / free) for a batch of latents x at DDIM time ts."""
     B = x.shape[0]
     sq1m = (1 - a_t).sqrt()
     uc, c = G.uncond.expand(B, -1, -1), G.cond.expand(B, -1, -1)
     if mode == "free":
-        with torch.no_grad(), _ac(G):
+        with torch.no_grad(), _ac(G, amp):
             e_u, e_c = G.unet(torch.cat([x, x]), torch.cat([ts, ts]), encoder_hidden_states=torch.cat([uc, c])).sample.float().chunk(2)
         return e_u + cfg.ldce_scale * (e_c - e_u)
     with torch.enable_grad():
         xn = x.detach().requires_grad_(True)
-        with _ac(G):
+        with _ac(G, amp):
             e_u, e_c = G.unet(torch.cat([xn, xn]), torch.cat([ts, ts]), encoder_hidden_states=torch.cat([uc, c])).sample.float().chunk(2)
             lat0 = (xn - sq1m * e_u) / a_t.sqrt()
             px0 = G.vae.decode(lat0 / G.sf).sample.float()
@@ -1144,11 +1150,18 @@ def ldce_batch(G, x01, clf, keys, mode="projected", lam_c=None, deg=None, S=None
         index = t_enc - i - 1
         ts = torch.full((B,), int(step), device=dev, dtype=torch.long)
         a_t, a_p = a[index].to(dev), a_prev[index].to(dev)
-        e = ldce_eps(G, z, ts, a_t, x01, clf, mode, lam_c, deg)
+        e = ldce_eps(G, z, ts, a_t, x01, clf, mode, lam_c, deg, amp=LDCE_AMP)
+        fb = not bool(torch.isfinite(e).all())
+        if fb:                       # exact fp32 redo of this step (counted; reported in run_summary.json)
+            e = ldce_eps(G, z, ts, a_t, x01, clf, mode, lam_c, deg, amp=False)
+        with _FB_LOCK:
+            LDCE_FB["steps"] += 1; LDCE_FB["fp32_fallback"] += int(fb)
         px0 = (z - (1 - a_t).sqrt() * e) / a_t.sqrt()
         z = (a_p.sqrt() * px0 + (1 - a_p).sqrt() * e).detach()
     with torch.no_grad(), _ac(G):
         x = G.vae.decode(z / G.sf).sample.float()
+    if not bool(torch.isfinite(x).all()):          # never store NaN as a black image (gpusmoke v2)
+        raise FloatingPointError(f"LDCE produced non-finite pixels ({mode}, lam_c={lam_c}, S={S})")
     return ((x + 1) / 2).clamp(0, 1).cpu()
 
 
@@ -1423,23 +1436,35 @@ with timed("pilot timing (LDCE, TIME)"):
     PILOT = {"pilot_images": cfg.pilot_n}
     if not METRICS_ONLY:
         k_ = cfg.pilot_ldce_steps
+        try:
+            if cfg.gen_amp:   # fp16 autocast vs fp32: cosine of the guided epsilon at the first LDCE step (one image)
+                ts_all, a_, _ap = G0.ldce_schedule(LDCE_STEPS); t_enc_ = int(cfg.ldce_strength * LDCE_STEPS)
+                x1 = to_float(Xp[:1]).to(dev0)
+                with torch.no_grad():
+                    z_ = G0.vae.encode(x1 * 2 - 1).latent_dist.mean * G0.sf
+                ts_ = torch.full((1,), int(ts_all[t_enc_ - 1]), device=dev0, dtype=torch.long)
+                e16 = ldce_eps(G0, z_, ts_, a_[t_enc_ - 1].to(dev0), x1, GUIDES["baseline_s0"], "projected", cfg.ldce_lambda_c, cfg.ldce_deg)
+                e32 = ldce_eps(G0, z_, ts_, a_[t_enc_ - 1].to(dev0), x1, GUIDES["baseline_s0"], "projected", cfg.ldce_lambda_c, cfg.ldce_deg, amp=False)
+                PILOT["ldce_amp_eps_finite"] = bool(torch.isfinite(e16).all())
+                PILOT["ldce_amp_eps_cosine"] = float(F.cosine_similarity(e16.flatten(), e32.flatten(), dim=0))
+                # the score part alone (what guidance adds on top of e_u), the sharper test of fp16 fidelity
+                with torch.no_grad(), _ac(G0, False):
+                    _eu = G0.unet(z_, ts_, encoder_hidden_states=G0.uncond).sample.float()
+                PILOT["ldce_amp_score_cosine"] = float(F.cosine_similarity((e16 - _eu).flatten(), (e32 - _eu).flatten(), dim=0))
+                del e16, e32
+                # pre-set rule: LDCE runs in fp32 for the whole run if fp16 is non-finite or bends the guidance direction
+                LDCE_AMP = bool(PILOT["ldce_amp_eps_finite"] and PILOT["ldce_amp_score_cosine"] >= 0.98)
+                PILOT["ldce_amp_used"] = LDCE_AMP
+                log(f"  LDCE precision: {'fp16 autocast' if LDCE_AMP else 'fp32'} (score cosine {PILOT['ldce_amp_score_cosine']:.4f})")
+        except Exception:   # noqa: BLE001  (never lose the run to a diagnostic: fall back to exact fp32)
+            LDCE_AMP = False
+            PILOT.update(ldce_amp_used=False, ldce_amp_check_error=traceback.format_exc()[-800:])
+            log("  LDCE precision check failed -> fp32\n" + PILOT["ldce_amp_check_error"])
         _ = ldce_batch(G0, to_float(Xp[:1]), GUIDES["baseline_s0"], kp[:1], max_steps=1); _sync()      # warm-up
         t0 = time.time(); _ = ldce_batch(G0, to_float(Xp), GUIDES["baseline_s0"], kp, max_steps=k_); _sync()
         SPP["ldce_step"] = (time.time() - t0) / (k_ * len(Xp))
         t0 = time.time(); _ = ldce_batch(G0, to_float(Xp), GUIDES["baseline_s0"], kp, mode="free", max_steps=k_); _sync()
         SPP["ldce_free"] = (time.time() - t0) / (k_ * len(Xp))
-        if cfg.gen_amp:   # fp16 autocast vs fp32: cosine of the guided epsilon at the first LDCE step (one image)
-            ts_all, a_, _ap = G0.ldce_schedule(LDCE_STEPS); t_enc_ = int(cfg.ldce_strength * LDCE_STEPS)
-            x1 = to_float(Xp[:1]).to(dev0)
-            with torch.no_grad():
-                z_ = G0.vae.encode(x1 * 2 - 1).latent_dist.mean * G0.sf
-            ts_ = torch.full((1,), int(ts_all[t_enc_ - 1]), device=dev0, dtype=torch.long)
-            e16 = ldce_eps(G0, z_, ts_, a_[t_enc_ - 1].to(dev0), x1, GUIDES["baseline_s0"], "projected", cfg.ldce_lambda_c, cfg.ldce_deg)
-            cfg.gen_amp = False
-            e32 = ldce_eps(G0, z_, ts_, a_[t_enc_ - 1].to(dev0), x1, GUIDES["baseline_s0"], "projected", cfg.ldce_lambda_c, cfg.ldce_deg)
-            cfg.gen_amp = True
-            PILOT["ldce_amp_eps_cosine"] = float(F.cosine_similarity(e16.flatten(), e32.flatten(), dim=0))
-            del e16, e32
         _tidx = torch.randperm(len(FULL), generator=torch.Generator().manual_seed(5))[:256]
         t0 = time.time(); _rows, _ = time_train_tokens(G0, "ctx", _tidx, seed=5, iters=cfg.pilot_tok_iters); _sync()
         SPP["tok_it"] = (time.time() - t0) / cfg.pilot_tok_iters
@@ -2609,7 +2634,7 @@ key = {
     "chunk": "C4", "run_mode": cfg.run_mode, "data_source": cfg.data_source, "machine": MACHINE, "metrics_only": METRICS_ONLY,
     "total_runtime_min": round((time.time() - T_START) / 60, 2), "n_eval": len(EVAL_IDS), "n_ldce": N_LDCE, "n_time": N_TIME,
     "ldce_ddim_steps": LDCE_STEPS, "pilot": PILOT, "token_init": TOKEN_INIT, "sd_scheduler_config": SD_SCHED,
-    "time_scheduler_config": TIME_SCHED_CONFIG, "zoo_source": ZOO_SOURCE,
+    "time_scheduler_config": TIME_SCHED_CONFIG, "ldce_fp32_fallback": LDCE_FB, "zoo_source": ZOO_SOURCE,
     "tasks": {t.name: {"status": t.status, "n": t.n, "seconds": t.seconds, "device": t.device, **({"note": t.note[:200]} if t.note else {})} for t in TASKS},
     "arms_run": sorted(CF), "arms_skipped": [t.name for t in TASKS if t.status in ("skipped", "failed")],
     "c4_gate": C4_GATE,

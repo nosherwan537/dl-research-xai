@@ -38,7 +38,9 @@ def build(dst=DST, preset=None):
 
 if __name__ == "__main__":
     import sys
-    build()
+    # --budget SECONDS: bake KERNEL_BUDGET_S into the main notebook (Kaggle cannot pass env vars); sized to the quota left
+    pre = {"KERNEL_BUDGET_S": sys.argv[sys.argv.index("--budget") + 1]} if "--budget" in sys.argv else None
+    build(DST, pre)
     if "--gpusmoke" in sys.argv:       # short real-path check: notebooks/kaggle/c4_ldce_time/gpusmoke_kernel/
         build(HERE.parent / "gpusmoke_kernel" / "c4_ldce_time_gpusmoke.ipynb", {"RUN_MODE": "gpusmoke"})
     if "--metrics-only" in sys.argv:   # recovery kernel: notebooks/kaggle/c4_ldce_time/metrics_kernel/
