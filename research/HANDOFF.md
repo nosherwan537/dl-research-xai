@@ -1,6 +1,6 @@
 # Handoff: Gap C research project
 
-## ▶ CURRENT STATE (2026-12-09, 20:00 PKT): read this first
+## ▶ CURRENT STATE (2026-12-10, 17:45 PKT): read this first
 **Owner's standing instructions:**
 - Run all work on the **personal** Claude account.
 - Work chunk by chunk (C0–C6). After each chunk passes its gate:
@@ -16,8 +16,8 @@ The C2 pause was lifted by the owner on 2026-12-09 ("continue with C3").
 | C1 FastDiME on DiME DDPM, 250 images, 7 guides | ✅ passed | `research/milestones/c1/` |
 | C2 zoo, δ = CF − null, renderability, blond ρ 0.99/1.0, mask ablation, cascade | ✅ **passed 4/4** | `research/milestones/c2/RESULTS.md`, `run1/` |
 | C3 ACE (n 60) + DiME (n 24) vs FastDiME, H1 across methods | ✅ **passed 4/4** | `research/milestones/c3/RESULTS.md`, `run1/` |
-| C4 256 px + LDCE/TIME | ▶ design written (`research/milestones/c4/DESIGN.md`); notebook + smoke next | finding: shipped LDCE CelebA config ignores the classifier |
-| C5 full runs/stats · C6 paper | later | |
+| C4 256 px + LDCE/TIME | ▶ notebook built, CPU + GPU smoke passed; **run 1 on Kaggle since 2026-12-10 16:45 PKT** (6.5 h cap) | `notebooks/kaggle/c4_ldce_time/README.md`; finding: shipped LDCE CelebA config ignores the classifier |
+| C5 full runs/stats · C6 paper | next, split across M1/M2/M3 (README → Team) | |
 
 **C3 in one line.** All three methods pass the placebo and order the zoo the same way. ACE and DiME have 1.25–2.6× larger S than FastDiME (H1 supported, Holm p ≤ 0.03), mostly because their twin noise floor is 2–2.6× lower. Floor-free, ACE still separates shortcuts from controls best, but ACE shows the blond shortcut *least* in oracle attribute terms (tiny local edits). No method creates the marker or blond hair: renderability is a generator + budget property.
 
