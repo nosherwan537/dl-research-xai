@@ -54,7 +54,7 @@ p{margin:0 0 10px;max-width:68ch}
 /* stepper */
 .step{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;margin:8px 0 4px}
 .step::before{content:"";position:absolute;left:calc(100%/14);right:calc(100%/14);top:21px;height:2px;background:var(--rule)}
-.step .fill{position:absolute;left:calc(100%/14);top:21px;height:2px;background:var(--ink);width:calc(400%/7)}
+.step .fill{position:absolute;left:calc(100%/14);top:21px;height:2px;background:var(--ink);width:calc(500%/7)}
 .node{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .sq{width:44px;height:44px;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--bg);border:2px solid var(--rule);color:var(--mute)}
 .done .sq{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -180,14 +180,14 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
  <div class="wrap head">
   <div>
    <h1><span class="mk" aria-hidden="true"></span>Gap C Progress</h1>
-   <p class="lede">C3 passed on 9 Dec 2026: ACE and DiME also listen to the classifier and rank it exactly as FastDiME does. They score 1.25–2.6× higher, mostly because they explain seed twins more consistently. No method can create the red marker or blond hair on this generator.</p>
-   <div class="links"><a href="https://github.com/nosherwan537/dl-research-xai">GitHub repo</a><span>private</span><a href="https://github.com/nosherwan537/dl-research-xai/blob/main/research/milestones/c3/RESULTS.md">C3 write-up</a><a href="https://github.com/nosherwan537/dl-research-xai/blob/main/research/milestones/c2/RESULTS.md">C2 write-up</a><a href="https://www.kaggle.com/code/nosherwantahir/classifier-swap-sanity-check">Kaggle notebook</a><span>Updated 9 Dec 2026</span></div>
+   <p class="lede">C4 passed on 10 Dec 2026 with one caveat: LDCE and TIME also listen to the classifier and rank it like the other three. But LDCE as shipped ignores the classifier entirely, TIME reacts to how hard it edits rather than what it edits, and none of the five methods ever paints the red marker.</p>
+   <div class="links"><a href="https://github.com/nosherwan537/dl-research-xai">GitHub repo</a><span>private</span><a href="https://github.com/nosherwan537/dl-research-xai/blob/main/research/milestones/c4/RESULTS.md">C4 write-up</a><a href="https://github.com/nosherwan537/dl-research-xai/blob/main/research/milestones/c3/RESULTS.md">C3 write-up</a><a href="https://github.com/nosherwan537/dl-research-xai/blob/main/research/milestones/c2/RESULTS.md">C2 write-up</a><a href="https://www.kaggle.com/code/nosherwantahir/classifier-swap-sanity-check">Kaggle notebook</a><span>Updated 10 Dec 2026</span></div>
   </div>
   <div class="kf">
-   <div><b>4 of 7</b><span>chunks passed</span></div>
-   <div><b>3</b><span>methods that pass the placebo and rank the classifiers the same way</span></div>
-   <div class="warn"><b>0 of 3</b><span>methods that can create the marker or blond hair</span></div>
-   <div><b>7.0 h</b><span>C3 run on two Kaggle T4 GPUs</span></div>
+   <div><b>5 of 7</b><span>chunks passed</span></div>
+   <div><b>5</b><span>methods that pass the placebo and rank the classifiers the same way</span></div>
+   <div class="warn"><b>0 of 5</b><span>methods that ever create the red marker</span></div>
+   <div><b>5.5 h</b><span>C4 run on two Kaggle T4 GPUs</span></div>
   </div>
  </div>
 </header>
@@ -198,8 +198,9 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
  <button role="tab" id="t-c1" aria-controls="c1">C1 results</button>
  <button role="tab" id="t-c2" aria-controls="c2">C2 results</button>
  <button role="tab" id="t-c3" aria-controls="c3">C3 results</button>
+ <button role="tab" id="t-c4" aria-controls="c4">C4 results</button>
  <button role="tab" id="t-findings" aria-controls="findings">Findings</button>
- <button role="tab" id="t-next" aria-controls="next">Next: C4</button>
+ <button role="tab" id="t-next" aria-controls="next">Next: C5</button>
  <button role="tab" id="t-terms" aria-controls="terms">Terms</button>
 </div></div></nav>
 
@@ -530,7 +531,107 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
  </div>
 </section>
 
+<section role="tabpanel" id="c4" aria-labelledby="t-c4" hidden>
+ <div>
+  <h2>LDCE and TIME listen too, but each fails to show the shortcut in its own way</h2>
+  <p>C4 retrained the classifier zoo on CelebA-HQ at 256 px and explained it with the two methods built on Stable Diffusion: <button class="term" data-t="ldce">LDCE</button> (classifier-guided, with its <button class="term" data-t="cone">consensus cone</button>) and <button class="term" data-t="timem">TIME</button> (black-box, learns text tokens from the classifier's answers). Both ran on the same 24 faces, each with its own <button class="term" data-t="nullb">null run</button>.</p>
+  <p class="note"><i aria-hidden="true"></i><span>Gate: 3 of 4 pass, and the placebo part of (iii) passes. The LDCE re-run on the other GPU differs by about one grey level (fp16 rounding), 31% of the twin gap against a 10% rule. That noise sits inside S's denominator, so it pulls LDCE's S toward 1.</span></p>
+ </div>
+ <div class="tiles">
+  <div class="tile w"><b>0.92–1.09</b><div class="l"><button class="term" data-t="placebo">Placebo S</button>, LDCE and TIME</div><div class="s">Every held-out twin inside the 0.8–1.25 band</div></div>
+  <div class="tile w"><b>1.35–1.46</b><div class="l"><button class="term" data-t="ctrlnorm">R</button> for the planted shortcuts</div><div class="s">LDCE and TIME, all CIs above 1</div></div>
+  <div class="tile red"><b>100%</b><div class="l">Identical pixels, LDCE as shipped</div><div class="s">Same output for three different classifiers</div></div>
+  <div class="tile red"><b>0 / 24</b><div class="l">Marker created</div><div class="s">LDCE and TIME, marker-planted classifier</div></div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>Same order as C3: controls, then shortcuts, then single-cause and random classifiers</h3>
+   <p class="sub">S on δ maps (cosine), log scale, 95% bootstrap CI, 24 faces. Dashed line: S = 1, a seed twin. TIME at a fixed noise level is a secondary analysis. TIME skips the marker-only and random classifiers, which predict one class on almost every clean face.</p>
+   <div class="legend"><span><i style="background:var(--blue)"></i>LDCE</span><span><i style="background:var(--amber)"></i>TIME</span><span><i style="background:var(--mute)"></i>TIME, fixed level 25</span></div>
+   <div class="fig" id="c4s" style="min-height:520px"></div>
+  </div>
+  <div class="panel">
+   <h3>With the control divided out, LDCE and TIME sit next to DiME and FastDiME, below ACE</h3>
+   <p class="sub"><button class="term" data-t="ctrlnorm">Control-normalised ratio R</button>, log scale. LDCE and TIME with paired bootstrap 95% CIs; the C3 methods are point estimates until C5.</p>
+   <div class="legend"><span><i style="background:var(--blue)"></i>LDCE</span><span><i style="background:var(--amber)"></i>TIME</span><span><i style="background:var(--ink)"></i>C3 methods</span></div>
+   <div class="fig" id="c4r" style="min-height:420px"></div>
+  </div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>TIME's reaction to the marker model is the size of its edit, not its content</h3>
+   <p class="sub">Mean <button class="term" data-t="lvl">noise level</button> TIME needs to flip each classifier (it keeps the smallest of 15, 20, 25, 35 that works). Shortcut models need much stronger edits. At a fixed level 25, the marker model's S drops from 1.88 to 1.05 (p = 0.11): TIME learns only from clean faces, where that model behaves like the baseline.</p>
+   <div class="db" id="c4lvl"></div>
+  </div>
+  <div class="panel">
+   <h3>Both keep a marker that is already there; neither creates it. TIME sometimes adds blond hair</h3>
+   <p class="sub"><b>Kept:</b> the cue survives a re-draw with no classifier. <b>Adds:</b> the cue appears in the counterfactual for the classifier that wants it. 95% CI, 16–24 faces.</p>
+   <div class="dbh">Red marker</div>
+   <div class="db" id="c4rm"></div>
+   <div class="dbh">Blond hair</div>
+   <div class="db" id="c4rb"></div>
+  </div>
+ </div>
+
+ <div class="two">
+  <div class="panel">
+   <h3>Re-training TIME's tokens moves its explanation as much as a new classifier does</h3>
+   <p class="sub">S for the same classifier with tokens trained from another seed (<button class="term" data-t="toktwin">token twin</button>), next to the honest control and the shortcuts.</p>
+   <div class="db wide" id="c4tok"></div>
+  </div>
+  <div class="panel">
+   <h3>LDCE and TIME took 87% of C4's run time</h3>
+   <p class="sub">46 tasks over two Kaggle T4s, 5.5 h of a 6.5 h budget, none skipped. LDCE ran 200 DDIM steps (500 does not fit); it never needed its fp32 fallback.</p>
+   <div class="time" id="tbar6"></div>
+   <div class="tlist" id="tlist6"></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>Figures from the notebook</h3>
+  <div class="shots">
+   <figure class="wide"><img src="c4_ldce_shipped.png" alt="Six faces through LDCE's shipped configuration for three different classifiers: the three counterfactual columns are identical" loading="lazy"><figcaption>LDCE as shipped (<code>guidance: free</code>), three different classifiers. The three columns are bit-identical: the edit follows the text prompt "a photo of a smiling person", never the classifier.</figcaption></figure>
+   <figure><img src="c4_compare_planted_marker.png" alt="Six faces explained for the marker-planted classifier by LDCE and TIME, each next to its classifier-attributable map; the marker box stays empty" loading="lazy"><figcaption>Marker-planted classifier through LDCE and TIME. LDCE's δ is small and around the mouth; TIME re-draws the whole face. The cyan box, where the marker would go, stays empty.</figcaption></figure>
+   <figure><img src="c4_time_levels.png" alt="TIME counterfactuals at noise levels 15, 20, 25 and 35 for the null run, the baseline and the blond-planted classifier, with the kept level outlined in green" loading="lazy"><figcaption>TIME at every noise level. Green marks the level the official rule keeps: 15 for the baseline, 25–35 for the blond-planted model. Bigger levels mean bigger edits.</figcaption></figure>
+   <figure class="wide"><img src="c4_ctrlnorm_all_methods.png" alt="Control-normalised ratio for five methods on three shortcut classifiers; LDCE and TIME with confidence intervals near 1.4, ACE highest" loading="lazy"><figcaption>The notebook's own plot of R for all five methods.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
 <section role="tabpanel" id="findings" aria-labelledby="t-findings" hidden>
+ <div>
+  <h2>What C4 established</h2>
+  <p class="note"><i aria-hidden="true"></i>256 px CelebA-HQ zoo, 24 faces per method, LDCE at 200 steps. Five methods now on two generators' worth of zoos.</p>
+ </div>
+ <div class="finds">
+  <div class="fd">
+   <div><div class="tag r"><i></i>All five methods</div><h3>Every method listens to the classifier and ranks it the same way</h3><p>LDCE and TIME pass the placebo and order the classifiers like FastDiME, ACE and DiME. Their scale is compressed: LDCE's random classifier reaches S = 2.6, against 4–10 for the C3 methods, because its edits stay small and face-like whatever the classifier says. Removing LDCE's consensus cone changes nothing measurable.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile w"><b>0.92–1.09</b><div class="s">placebo S, LDCE and TIME</div></div>
+    <div class="tile"><b>2.6</b><div class="s">LDCE's S for a random classifier</div></div>
+   </div>
+  </div>
+  <div class="fd">
+   <div><div class="tag r"><i></i>For the paper</div><h3>LDCE as shipped explains the prompt, not the classifier</h3><p>The official CelebA-HQ config uses <code>guidance: free</code>. It produced bit-identical counterfactuals for the baseline, the marker-planted and the blond-only classifier. Those edits flip the baseline 88% of the time and the marker model never. Anyone using the shipped config gets the same "explanation" for every model.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile red"><b>100%</b><div class="s">identical pixels across 3 classifiers</div></div>
+    <div class="tile"><b>88% / 0%</b><div class="s">flips: baseline / marker model</div></div>
+   </div>
+  </div>
+  <div class="fd">
+   <div><div class="tag r"><i></i>Black-box blind spot</div><h3>TIME notices the marker model only through edit size</h3><p>TIME picks the smallest noise level that flips the classifier. Twins need about level 19, the marker model about 32. At a fixed level the marker model's S falls from 1.88 to 1.05, as the design predicted. TIME also cannot tell a re-trained classifier (1.40) from re-training its own tokens (1.37).</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="tile red"><b>1.88 → 1.05</b><div class="s">marker model S, official → fixed level</div></div>
+    <div class="tile"><b>19 vs 32</b><div class="s">noise level: twins vs marker model</div></div>
+   </div>
+  </div>
+  <div class="fd">
+   <div><div class="tag"><i></i>Renderability, all methods</div><h3>Five methods, zero markers; TIME is the first to add blond hair</h3><p>Neither LDCE nor TIME creates the marker, though both keep a pasted one (75% and 81%). The "can't, not won't" verdict from C2 and C3 now holds on Stable Diffusion too. TIME adds blond hair for the blond-only classifier on 3 of 24 faces, the first time any method renders that shortcut.</p></div>
+   <div class="gate"><h3>What changes for C5</h3><p style="margin:0">Report R with CIs for all five methods, re-run LDCE's reproducibility check on one GPU in fp32, and test whether a bigger ACE or FastDiME budget can force the marker.</p></div>
+  </div>
+ </div>
  <div>
   <h2>What C3 established</h2>
   <p class="note"><i aria-hidden="true"></i>One generator, the official settings of each method; ACE on 60 faces and DiME on 24.</p>
@@ -653,17 +754,17 @@ dd .ex{color:var(--mute);font-size:15px;margin-top:4px}
 
 <section role="tabpanel" id="next" aria-labelledby="t-next" hidden>
  <div>
-  <h2>C4: the prior-heavy methods at 256 px</h2>
-  <p>C3 showed that three methods built on the same 128 px generator all listen to the classifier. C4 tests the methods most likely to fail: <button class="term" data-t="ldce">LDCE</button> and <button class="term" data-t="timem">TIME</button> lean on large text-to-image models, so their edits may come mostly from the generator's prior. They need CelebA-HQ at 256 px, so the classifier zoo is retrained there.</p>
-  <p class="note"><i aria-hidden="true"></i>Next step: research and design. About 8 GPU-hours are left this week, so the C4 run will likely use next week's quota.</p>
+  <h2>C5: final numbers, baselines and ablations, split across the team</h2>
+  <p>C0–C4 built every piece: two classifier zoos, all five methods and the metrics. C5 turns them into the paper's results. Each member runs their part on their own Kaggle account, reading frozen datasets of the earlier runs.</p>
+  <p class="note"><i aria-hidden="true"></i><span>Plan drafted in <code>research/milestones/c5/DESIGN.md</code>. The lead's quota is nearly used up this week, so the heavy GPU runs start on M1's and M2's accounts.</span></p>
  </div>
  <ol class="plan">
-  <li><div><h3>256 px zoo on CelebA-HQ</h3><p>Baseline, seed twins, planted marker and blond shortcuts with matched controls, single-cause classifiers and randomised copies, with the same fingerprinted training as C0–C2.</p></div></li>
-  <li><div><h3>LDCE wrapper</h3><p>Latent diffusion (miniSD) with consensus guidance. The official code supports CelebA-HQ 256. About 20–40 s per face.</p></div></li>
-  <li><div><h3>TIME on a reduced zoo</h3><p>Black-box, Stable Diffusion plus textual inversion. Text embeddings are trained per classifier (about 1 h each), so only baseline, one twin, the planted model and a random copy.</p></div></li>
-  <li><div><h3>Same measurement as C3</h3><p>Null runs with identical noise, δ, S with its twin floor and the control-normalised ratio, placebo S and renderability controls for every method.</p></div></li>
+  <li><div><h3>Share the frozen inputs</h3><p>Datasets <code>gapc-c2-run1</code> and <code>gapc-c3-run1</code> exist; <code>gapc-c4-run1</code> is next. Each is shared with the teammates' Kaggle usernames.</p></div></li>
+  <li><div><h3>M1: final statistics and perturbation baselines</h3><p>One CPU notebook builds the final S, R, H1 and H2 tables with CIs for all five methods. RISE and occlusion maps on both zoos, with SDR and S. About 3–5 GPU-hours.</p></div></li>
+  <li><div><h3>M2: Grad-CAM and new classifiers</h3><p>Grad-CAM on both zoos. Marker shortcut at ρ = 0.5 and 0.9, and marker size and colour variants; FastDiME and ACE on them. About 7 GPU-hours.</p></div></li>
+  <li><div><h3>M3: bigger runs and the guidance ablation</h3><p>ACE 60 → 250 faces, DiME 24 → 100. FastDiME guidance up to λ = 60 and ACE budget up to 0.8: can a method be forced to paint the marker? Plus LDCE's fp32 re-run check.</p></div></li>
  </ol>
- <div class="gate"><h3>C4 gate (draft)</h3><p style="margin:0">All five methods produce counterfactuals on the shared images; LDCE and TIME pass the placebo; and each new method's creation rate for the marker and blond hair is measured.</p></div>
+ <div class="gate"><h3>C5 gate</h3><p style="margin:0">Final S and R with CIs for all five methods; H1 and H2 answered with tests per zoo; Grad-CAM, RISE and occlusion SDR on both zoos; the marker ρ sweep and the guidance ablation for at least FastDiME and ACE; every paper figure regenerates from the committed CSVs.</p></div>
 </section>
 
 <section role="tabpanel" id="terms" aria-labelledby="t-terms" hidden>
@@ -704,9 +805,12 @@ const G={
  ctrlnorm:["Control-normalised ratio","S of a shortcut model divided by S of its same-task control. It removes the noise floor: how much more the shortcut stands out than an innocent retrain."],
  ldce:["LDCE","Latent diffusion counterfactual explanations: a Stable-Diffusion-style model guided by the classifier, CelebA-HQ 256 px only."],
  timem:["TIME","Text-to-image models for counterfactual explanations (WACV 2024): black-box, learns text embeddings for each class, then edits with Stable Diffusion."],
- gen:["Generator prior","What the diffusion model believes faces look like. If it dominates, the 'explanation' reflects the generator rather than the classifier."]
+ gen:["Generator prior","What the diffusion model believes faces look like. If it dominates, the 'explanation' reflects the generator rather than the classifier."],
+ cone:["Consensus cone (LDCE)","LDCE only follows the classifier's gradient where it points within 55° of the diffusion model's own direction; the rest is zeroed. Switching it off changed nothing measurable in C4."],
+ lvl:["Noise level (TIME)","How much of the face TIME re-draws: step 15, 20, 25 or 35 of 50. The official rule keeps the smallest level that flips the classifier, so harder classifiers get bigger edits."],
+ toktwin:["Token twin","TIME re-run for the same classifier with text tokens trained from another seed. It measures how much TIME's own training noise moves the explanation."]
 };
-const order=["vce","cf","planted","rho","twin","cascade","sdr","s","placebo","validity","nullb","attrib","render","single","mask","tau","oracle","ddpm","fastdime","ace","dime","pe","floor","ctrlnorm","ldce","timem","ci","holm","gen"];
+const order=["vce","cf","planted","rho","twin","cascade","sdr","s","placebo","validity","nullb","attrib","render","single","mask","tau","oracle","ddpm","fastdime","ace","dime","pe","floor","ctrlnorm","ldce","cone","timem","lvl","toktwin","ci","holm","gen"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 $("gloss").innerHTML=order.map(k=>`<dt id="g-${k}">${esc(G[k][0])}</dt><dd><p>${esc(G[k][1])}</p></dd>`).join("");
@@ -734,8 +838,8 @@ const CH=[
  ["C1","First real counterfactuals","FastDiME on the DiME generator, 7 guides, 250 images. Validity ≥80% (met: 99.6 / 83.6 / 98.4%); shortcut measurable","done","Passed 8 Dec 2026"],
  ["C2","Proper S + renderability controls","5 seed twins (10 pairs) for S with CIs; null-subtracted edits; verdict on whether FastDiME can paint the marker (met: placebo S 0.98–1.02; marker not creatable)","done","Passed 9 Dec 2026"],
  ["C3","ACE, DiME, oracle vectors","ACE and DiME through the same classifiers; placebo, S with CIs and the three-method comparison (met: placebo 0.93–1.11; H1 supported, mostly via the noise floor)","done","Passed 9 Dec 2026"],
- ["C4","256 px zoo, LDCE, TIME","All 5 methods produce counterfactuals","now","Next: design"],
- ["C5","Full runs + stats","Ablations and significance tests. Gate: results frozen","up","Upcoming"],
+ ["C4","256 px zoo, LDCE, TIME","CelebA-HQ zoo; LDCE and TIME counterfactuals; placebo; S and R with CIs (met: placebo 0.92–1.09; R 1.35–1.46. Caveat: the LDCE re-run on the other GPU differs by fp16 rounding, 31% of the twin gap vs a 10% rule)","done","Passed 10 Dec 2026, 1 caveat"],
+ ["C5","Full runs + stats","Final tables for all 5 methods, Grad-CAM/RISE/occlusion baselines, shortcut-strength and guidance ablations. Gate: results frozen","now","Next: plan drafted"],
  ["C6","Paper draft","Workshop draft reviewed by all three members","up","Upcoming"]];
 $("step").insertAdjacentHTML("beforeend",CH.map(c=>`<div class="node ${c[3]}"><div class="sq">${c[0]}</div><small>${c[1]}</small></div>`).join(""));
 $("chunks").innerHTML=CH.map(c=>`<div class="ch"><div class="c">${c[0]}</div><h3 style="margin:0">${c[1]}</h3><div class="g"><b>Gate:</b> ${c[2]}</div><div><span class="pill ${c[3]}"><i></i>${c[3]==="done"?'<span class="verdict">'+c[4]+'</span>':c[4]}</span></div></div>`).join("");
@@ -853,6 +957,33 @@ ciRows("c3rb",[["ka",.90,.83,.95],["kd",.85,.78,.92],["kf",.85,.78,.92],["ca",0,
 const TM5=[["ACE + DiME, 38 arms",24323.7],["Metrics + plots",403.0],["Pilot timing",176.2],["Data load + test decode",90.7],["Setup",61.1]];
 $("tbar5").innerHTML=TM5.map((t,i)=>`<div class="${i?"":"dec"}" style="flex:${t[1]}" data-tip="${t[0]}: ${mm(t[1])}"></div>`).join("");
 $("tlist5").innerHTML=TM5.map(t=>`<span>${t[0]}<b>${mm(t[1])}</b></span>`).join("");
+
+/* C4 charts (run1: sensitivity.csv, ctrl_norm.csv, summary_ci.csv, recon_summary.csv, renderability.csv, reproducibility.csv, timings.csv) */
+const MC4={l:"var(--blue)",t:"var(--amber)",q:"var(--mute)"};
+const m4=(l,t,q)=>[["LDCE",l,MC4.l],["TIME",t,MC4.t],["TIME, level 25",q,MC4.q]].filter(r=>r[1]).map(r=>({label:r[0],v:r[1][0],lo:r[1][1],hi:r[1][2],c:r[2]}));
+logChart("c4s",[
+ {name:"Same task, other training data (ρ = 0.5)",rows:m4([1.34,1.23,1.45],[1.40,1.26,1.55],[1.19,1.10,1.32])},
+ {name:"Marker shortcut, ρ = 0.99",rows:m4([1.88,1.70,2.11],[1.88,1.66,2.15],[1.05,.99,1.11])},
+ {name:"Blond shortcut, ρ = 1.0",rows:m4([1.93,1.74,2.16],[2.03,1.82,2.32],[1.48,1.33,1.64])},
+ {name:"Blond only",rows:m4([2.70,2.33,3.16],[1.94,1.76,2.17],[1.68,1.53,1.86])},
+ {name:"Marker only",rows:m4([3.04,2.66,3.51])},
+ {name:"Random init (supporting only)",rows:m4([2.62,2.28,3.02])}
+],[.8,5],[1,1.5,2,3,5],[1],r2);
+const rr=(l,t,a,d,f)=>[{label:"LDCE",v:l[0],lo:l[1],hi:l[2],c:MC4.l},{label:"TIME",v:t[0],lo:t[1],hi:t[2],c:MC4.t},{label:"ACE (C3)",v:a,lo:a,hi:a,c:"var(--ink)"},{label:"DiME (C3)",v:d,lo:d,hi:d,c:"var(--ink)"},{label:"FastDiME (C3)",v:f,lo:f,hi:f,c:"var(--ink)"}];
+logChart("c4r",[
+ {name:"Blond shortcut, ρ = 1.0",rows:rr([1.44,1.26,1.67],[1.46,1.31,1.66],2.03,1.55,1.36)},
+ {name:"Marker shortcut, ρ = 0.99",rows:rr([1.41,1.25,1.61],[1.35,1.17,1.55],1.59,1.10,1.26)},
+ {name:"Blond only",rows:rr([2.02,1.74,2.37],[1.39,1.26,1.56],4.99,3.94,2.43)}
+],[.8,6],[1,1.5,2,3,5],[1],r2);
+ciRows("c4lvl",[["b",18.5,18.5,18.5],["t1",19.4,19.4,19.4],["t2",19.4,19.4,19.4],["t3",20.0,20.0,20.0],["c",22.7,22.7,22.7],["m",32.1,32.1,32.1],["a",33.1,33.1,33.1],["bo",33.3,33.3,33.3]],
+ {min:0,max:35,bar:true,names:{b:"Baseline",t1:"Twin s1",t2:"Twin s2",t3:"Twin s3",c:"Control",m:"Marker-planted",a:"Blond ρ = 1.0",bo:"Blond only"},hl:["m","a","bo"],fmt:v=>v.toFixed(1),ticks:[0,15,25,35],tf:String});
+const RO4={min:0,max:1,bar:true,fmt:p1,ticks:[0,.5,1],tf:p0,hl:["al","at"],names:{kl:"LDCE, kept",kt:"TIME, kept",al:"LDCE adds",at:"TIME adds"}};
+ciRows("c4rm",[["kl",.75,.562,.938],["kt",.8125,.625,1],["al",0,0,0],["at",0,0,0]],RO4);
+ciRows("c4rb",[["kl",.75,.5,.938],["kt",.8125,.625,1],["al",0,0,0],["at",.125,0,.25]],RO4);
+ciRows("c4tok",[["c",1.40,1.26,1.55],["tk",1.37,1.37,1.37],["m",1.88,1.66,2.15],["a",2.03,1.82,2.32]],{min:0,max:2.5,ref:1,names:{c:"Control (ρ = 0.5)",tk:"Token twin",m:"Marker shortcut",a:"Blond ρ = 1.0"},hl:["tk"],fmt:r2,ticks:[0,1,2],tf:String});
+const TM6=[["LDCE + TIME, 46 tasks",17407.3],["Zoo training, 2 GPUs",1772.9],["Data load + decode",378.2],["Generators + pilot",226.4],["Metrics + plots",117.6],["Other",30.5]];
+$("tbar6").innerHTML=TM6.map((t,i)=>`<div class="${i?"":"dec"}" style="flex:${t[1]}" data-tip="${t[0]}: ${mm(t[1])}"></div>`).join("");
+$("tlist6").innerHTML=TM6.map(t=>`<span>${t[0]}<b>${mm(t[1])}</b></span>`).join("");
 
 sel(location.hash.slice(1)||"overview");
 }
