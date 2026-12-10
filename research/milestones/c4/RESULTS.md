@@ -8,7 +8,7 @@
 
 Files: `run1/` (all CSVs, figures, grids, TIME tokens and `run_summary.json`; CFs and checkpoints stay in the Kaggle output). Design: `DESIGN.md`. C3 numbers for FastDiME, ACE and DiME come from `../c3/RESULTS.md`.
 
-**Sample sizes.** The pilot measured 0.47 s per LDCE image-step (fp16; fp16 and fp32 noise predictions agree to cosine 0.9999) and 69 s per TIME image at four edit levels. It chose **200 DDIM steps** for LDCE (500 does not fit), **LDCE n = 24, TIME n = 24** on the same 24 eval images, plus 16 images for the consensus ablation and the reconstruction tests. Every task ran; none was shrunk or skipped. LDCE's fp32 fallback was never needed (0 of 22,617 steps).
+**Sample sizes.** The pilot measured 0.47 s per LDCE step and 69 s per TIME image at four edit levels (fp16; fp16 and fp32 noise predictions agree to cosine 0.9999). The full run was faster once warm: about 44 s per LDCE explanation and 25 s per TIME image (`tasks.csv`). It chose **200 DDIM steps** for LDCE (500 does not fit), **LDCE n = 24, TIME n = 24** on the same 24 eval images, plus 16 images for the consensus ablation and the reconstruction tests. Every task ran; none was shrunk or skipped. LDCE's fp32 fallback was never needed (0 of 22,617 steps).
 
 ## In one paragraph
 
