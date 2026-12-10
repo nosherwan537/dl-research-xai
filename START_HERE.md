@@ -12,7 +12,7 @@ A plain-words guide for teammates. The detailed, technical version is in [`READM
 
 ## Watch or read this first
 
-- **Video, 5 minutes:** [`research/explainer/gapc_explainer.mp4`](research/explainer/gapc_explainer.mp4) (download it, or open it on GitHub).
+- **Video, 7 minutes:** [`research/explainer/gapc_explainer.mp4`](research/explainer/gapc_explainer.mp4) (download it, or open it on GitHub).
 - **Explainer page:** [`research/explainer/explainer.html`](research/explainer/explainer.html). Download the `research/explainer/` folder and open the page in a browser. It covers the five tools, what a score like 3.56 means, the red-square test step by step, the progress so far and who does what.
 
 ## The steps (milestones)

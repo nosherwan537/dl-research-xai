@@ -4,7 +4,7 @@
 
 DL course research project (3 members), aiming for a workshop paper.
 
-**New to the project?** Read [`START_HERE.md`](START_HERE.md) first: plain words, a 5-minute video and an explainer page.
+**New to the project?** Read [`START_HERE.md`](START_HERE.md) first: plain words, a 7-minute video and an explainer page.
 
 **The question.** Diffusion counterfactual explanations (VCEs) show how to change an image so that a classifier changes its mind. But the edit comes from two places: the classifier *and* the diffusion model's idea of what a face looks like. We keep the diffusion model fixed and swap the classifier:
 - a classifier with a **planted shortcut** (a red square, or blond hair);
