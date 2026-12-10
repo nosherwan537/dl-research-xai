@@ -32,7 +32,7 @@ A faithful method should change its edits when the classifier changes in functio
 | C2 | 5 seed twins, null-subtracted edits, renderability controls, stronger shortcuts, randomisation | ✅ done (gate 4/4) | [`DESIGN`](research/milestones/c2/DESIGN.md), [**`RESULTS`**](research/milestones/c2/RESULTS.md), [`run1/`](research/milestones/c2/run1/) |
 | C3 | ACE + DiME on the same generator, oracle attribute vectors, H1 across methods | ✅ done (gate 4/4) | [`DESIGN`](research/milestones/c3/DESIGN.md), [**`RESULTS`**](research/milestones/c3/RESULTS.md), [`run1/`](research/milestones/c3/run1/) |
 | C4 | 256 px zoo, LDCE and TIME (prior-heavy methods) | ▶ notebook built and smoke-tested; run 1 on Kaggle (2026-12-10) | [`c4/DESIGN.md`](research/milestones/c4/DESIGN.md), [notebook](notebooks/kaggle/c4_ldce_time/) |
-| C5 | Full runs, statistics, ablations | next, split across the team (see **Team**) | plan §8 |
+| C5 | Full runs, statistics, ablations | draft plan written; starts after C4 (see **Team**) | [`c5/DESIGN.md`](research/milestones/c5/DESIGN.md) |
 | C6 | Paper draft | after C5, split across the team | plan §10–11 |
 
 Each chunk has a `DESIGN.md`, written *before* it runs, with the decisions, citations and a pass/fail gate. Results are copied to `research/milestones/<chunk>/run1/` after the run.
@@ -50,7 +50,7 @@ Each chunk has a `DESIGN.md`, written *before* it runs, with the decisions, cita
   | C2 | `gapc-c2-zoo-sensitivity` (CF generation), `gapc-c2-metrics` (metrics) |
   | C3 | `gapc-c3-ace-dime` (ACE + DiME, generation and metrics in one run) |
   | C4 | `gapc-c4-ldce-time` (LDCE + TIME at 256 px), `gapc-c4-gpusmoke` (short real-path check) |
-  | Frozen inputs | private dataset `gapc-c2-run1`: C2's CFs and new checkpoints, used by later chunks |
+  | Frozen inputs | private datasets `gapc-c2-run1` (C2's CFs and new checkpoints) and `gapc-c3-run1` (ACE and DiME CFs, C3 CSVs), used by later chunks |
 
 - **Compute budget:**
   - The machine is 2× T4, with about 30 GPU-h per week and 12 h per session.
