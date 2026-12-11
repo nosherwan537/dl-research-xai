@@ -74,7 +74,7 @@ Every work package writes CSVs with the **same columns** as `sensitivity.csv` (`
 
 The notebooks are built by Claude from `src/*.py`, as before. To run one on your own account:
 1. Make sure the datasets in §1 are shared with your Kaggle username.
-2. Build with your username: `build_notebook.py --owner <kaggle-username>` writes a `kernel-metadata.json` with your id. (This flag is added in C5.)
+2. Point the folder at your account: `python notebooks/kaggle/set_owner.py <folder> <kaggle-username>`. It changes only the kernel `id`; `dataset_sources` stay `nosherwantahir/...`. Don't commit that change (or commit it only in your own WP folder).
 3. `kaggle kernels push -p <folder>` with your own Kaggle token. Never set `machine_shape`.
 4. When it finishes: `kaggle kernels output <you>/<kernel> -p <folder>/output_run1`, then share the kernel back, or freeze its outputs as a dataset and share that.
 
