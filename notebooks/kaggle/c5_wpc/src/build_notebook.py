@@ -38,6 +38,7 @@ def build(dst=DST, preset=None):
 
 if __name__ == "__main__":
     import sys
-    build()
+    pre = {"KERNEL_BUDGET_S": sys.argv[sys.argv.index("--budget") + 1]} if "--budget" in sys.argv else None
+    build(preset=pre)          # --budget <seconds>: end cleanly (and save) before a short GPU quota runs out
     if "--metrics-only" in sys.argv:   # recovery kernel: notebooks/kaggle/c5_wpc/metrics_kernel/
         build(HERE.parent / "metrics_kernel" / "c5_wpc_metrics.ipynb", {"METRICS_ONLY": "1"})
