@@ -60,11 +60,13 @@ GPU hours are **Kaggle quota hours** (wall time of a 2×T4 session), from C3's `
    - LDCE and TIME image counts *(after C4)*, depending on C4's measured throughput.
 2. **Guidance ablation: can a method be forced to paint the marker?**
    - FastDiME guidance scale λ_c ∈ {8, 15, 30, 60};
-   - ACE attack budget L∞ ∈ {0.2 (official), 0.4, 0.8};
+   - ACE attack budget L∞ ∈ {0.2 (official), 0.4, 0.8}, i.e. PGD step 1/255, 2/255, 4/255 over the same 50 steps (ACE's own `eps` is 1.0, so the step size is the real cap);
    - LDCE guidance on vs the shipped `guidance: free` *(after C4)*.
    - Arms: `baseline_s0`, two twins, `planted_marker`, `planted_attr_r1.0`, `null`, on 60 images.
    - Output: S, validity, marker created and image quality (LPIPS to the input) per setting. This tests whether "can't paint the marker" is the generator's limit or the method's budget (C3 RESULTS, threat 1).
 3. Merge-ready outputs and the paper assembly (C6).
+
+**Built:** items 1 (ACE, DiME) and 2 (ACE, FastDiME) are one notebook, `notebooks/kaggle/c5_wpc` (C3's code; resumable across sessions; smoke-tested, including a forced mid-run stop and resume that gives byte-identical CFs). It does not need WP-A or WP-B: it uses only judges trained in C0–C3. The LDCE items (fp32 same-device re-run, guided vs free) go in a C4-based notebook.
 
 ## 3. One rule for every output
 

@@ -1,0 +1,20 @@
+{
+  "id": "nosherwantahir/gapc-c5-wpc",
+  "title": "GapC C5 WPC",
+  "code_file": "c5_wpc.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "jessicali9530/celeba-dataset",
+    "nosherwantahir/gapc-c2-run1",
+    "nosherwantahir/gapc-c3-run1"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "nosherwantahir/classifier-swap-sanity-check",
+    "nosherwantahir/gapc-c1-fastdime"
+  ]
+}
