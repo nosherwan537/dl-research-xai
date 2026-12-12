@@ -19,7 +19,7 @@
 # 4. **Resumable:** every arm is saved every `ext_chunk` images. A session that runs out of time leaves `partial` arms; the
 #    next session (with this run's output attached as a dataset) continues where it stopped.
 #
-# C3's other arms (tier 2/3: `twin_s4`, `random*`, `planted_attr`, `attr_ctrl*`, cascade) are reused at their C3 size.
+# C3's other arms (`random*`, `planted_attr`, `attr_ctrl*`, cascade) are reused at their C3 size.
 #
 # **WP-C gate** (`run_summary.json → wpc_gate`):
 # - (i) ablation: `ace2`, `ace4` and `fd8` … `fd60` have all 7 arms on ≥ 60 images, and `ablation.csv` reports S,
@@ -1405,9 +1405,9 @@ with timed("generators (one per worker device)"):
 # | Tier | Arms | Images |
 # |---|---|---|
 # | 1 | ablation `ace2:*`, `ace4:*` (ACE at 2/255 and 4/255): `baseline_s0`, `twin_s1`, `twin_s2`, `planted_marker`, `planted_attr_r1.0`, `marker_det`, `blond_clf` | first `abl_n` = 60 |
-# | 2 | ACE extension: `null_filter`, twins s0–s3, `planted_marker`, `planted_attr_r1.0`, `attr_ctrl_hi`, `marker_det`, `blond_clf`, `recon_marker` | 60 → 250 |
-# | 3 | DiME extension: `null`, twins s0–s3, `planted_marker`, `planted_attr_r1.0`, `marker_det`, `blond_clf` | 24 → 100 |
-# | 4 | reused at C3 size, no GPU: ACE/DiME `twin_s4`, `random`, `random_scaled`, ACE `planted_attr`, `attr_ctrl`, `planted_attr_r0.99`, `cascade_1…6`, `recon_blond`, `rep`; DiME `attr_ctrl_hi` | as C3 |
+# | 2 | ACE extension: `null_filter`, twins s0–s4, `planted_marker`, `planted_attr_r1.0`, `attr_ctrl_hi`, `marker_det`, `blond_clf`, `recon_marker` | 60 → 250 |
+# | 3 | DiME extension: `null`, twins s0–s4, `planted_marker`, `planted_attr_r1.0`, `marker_det`, `blond_clf` | 24 → 100 |
+# | 4 | reused at C3 size, no GPU: ACE/DiME `random`, `random_scaled`, ACE `planted_attr`, `attr_ctrl`, `planted_attr_r0.99`, `cascade_1…6`, `recon_blond`, `rep`; DiME `attr_ctrl_hi` | as C3 |
 #
 # **Cache and resume.** An arm's CFs are found in this run's `results/cf/`, or in any attached `cf/` folder (C3's
 # `gapc-c3-run1`, or an earlier C5 session's output). The file must match the arm's parameters and its ids must be a prefix
@@ -1524,7 +1524,7 @@ def arm(method, name, kind, tier, guide=None, inputs="eval", n=None):
                      n_spec=n or method, step=ACE_LIKE.get(method), fd_scale=FD_FIXED.get(method))
 
 
-T1_ARMS = ["baseline_s0", "twin_s1", "twin_s2", "twin_s3", "planted_marker", "planted_attr_r1.0", "marker_det", "blond_clf"]
+T1_ARMS = ["baseline_s0", "twin_s1", "twin_s2", "twin_s3", "twin_s4", "planted_marker", "planted_attr_r1.0", "marker_det", "blond_clf"]
 for mth in ABL_METHODS:                                   # tier 1: the edit-budget ablation
     for m_ in cfg.abl_arms:
         arm(mth, m_, "guided", 1, guide=m_, n="abl")
@@ -1535,7 +1535,7 @@ arm("ace", "recon_marker", "filter", 2, inputs="eval_marked")
 arm("dime", "null", "null", 3)                            # tier 3: DiME extension
 for m_ in T1_ARMS:
     arm("dime", m_, "guided", 3, guide=m_)
-for m_ in ["twin_s4", "random", "random_scaled"]:         # tier 4: reused from C3 as they are
+for m_ in ["random", "random_scaled"]:                    # tier 4: reused from C3 as they are
     arm("ace", m_, "guided", 4, guide=m_, n="c3")
     arm("dime", m_, "guided", 4, guide=m_, n="c3")
 for m_ in ["planted_attr", "attr_ctrl", "planted_attr_r0.99"]:

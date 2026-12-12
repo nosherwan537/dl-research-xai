@@ -1,0 +1,2 @@
+what,n,mean_abs_cf,max_abs_cf,frac_identical_px,frac_identical_pe,mean_abs_delta_diff,ref_twin_clf_l1,ratio
+ace:rep (cuda:1) vs ace:baseline_s0 (cuda:0),30,8.074193829088472e-06,0.08627451956272125,0.9984592199325562,0.9982414841651917,7.069121693348279e-06,0.0020589022699277846,0.003433441976085305

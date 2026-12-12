@@ -1,0 +1,27 @@
+arm,source,n_source,n_now,identical_prefix,mean_abs_u8,frac_identical_px
+ace:null_filter,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__null_filter.pt,60,250,True,,
+ace:baseline_s0,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__baseline_s0.pt,60,250,True,,
+ace:twin_s1,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__twin_s1.pt,60,250,True,,
+ace:twin_s2,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__twin_s2.pt,60,250,True,,
+ace:twin_s3,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__twin_s3.pt,60,250,True,,
+ace:planted_marker,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__planted_marker.pt,60,250,True,,
+ace:planted_attr_r1.0,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__planted_attr_r1.0.pt,60,250,True,,
+ace:marker_det,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__marker_det.pt,60,250,True,,
+ace:blond_clf,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__blond_clf.pt,60,250,True,,
+ace:attr_ctrl_hi,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__attr_ctrl_hi.pt,60,250,True,,
+ace:recon_marker,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/ace__recon_marker.pt,60,250,True,,
+dime:null,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__null.pt,24,100,True,,
+dime:baseline_s0,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__baseline_s0.pt,24,100,True,,
+dime:twin_s1,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__twin_s1.pt,24,100,True,,
+dime:twin_s2,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__twin_s2.pt,24,100,True,,
+dime:twin_s3,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__twin_s3.pt,24,100,True,,
+dime:planted_marker,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__planted_marker.pt,24,64,True,,
+dime:planted_attr_r1.0,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__planted_attr_r1.0.pt,24,74,True,,
+dime:marker_det,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__marker_det.pt,24,24,True,,
+dime:blond_clf,/kaggle/input/datasets/nosherwantahir/gapc-c3-run1/cf/dime__blond_clf.pt,24,24,True,,
+fd8:baseline_s0,C2 fastdime:baseline_s0 (images where C2 stopped at λ_c=8),55,60,True,0.0,1.0
+fd8:twin_s1,C2 fastdime:twin_s1 (images where C2 stopped at λ_c=8),56,60,True,0.0,1.0
+fd8:twin_s2,C2 fastdime:twin_s2 (images where C2 stopped at λ_c=8),54,60,True,0.0,1.0
+fd8:planted_marker,C2 fastdime:planted_marker (images where C2 stopped at λ_c=8),31,60,True,0.0,1.0
+fd8:planted_attr_r1.0,C2 fastdime:planted_attr_r1.0 (images where C2 stopped at λ_c=8),47,60,True,0.0,1.0
+fd8:blond_clf,C2 fastdime:blond_clf (images where C2 stopped at λ_c=8),26,60,True,0.0,1.0

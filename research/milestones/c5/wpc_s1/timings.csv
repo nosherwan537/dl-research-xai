@@ -1,0 +1,25 @@
+section,seconds
+data: tables + decode test set,114.28
+"zoo: load checkpoints (C0/C1 kernels, C2 dataset)",2.63
+zoo: cascade + random models,2.68
+oracle: DiME oracle + AUC,31.19
+generators (one per worker device),8.88
+eval set (C1's),3.54
+fastdime: load C2 CFs,7.62
+randomisation: logit/gradient scale,0.0
+"pilot timing (ACE, DiME)",201.97
+ACE + DiME: all arms (chunked multi-GPU scheduler),37646.69
+metrics: oracle on all CFs,88.5
+metrics: per-image,41.16
+metrics: reconstruction tests,3.83
+metrics: pairwise distances + S per method,379.27
+metrics: H1 across methods,0.43
+metrics: H2 tests + method effects,4.53
+metrics: renderability per method,0.11
+zoo report,33.37
+metrics: reproducibility,0.05
+metrics: cascade,0.12
+ablation: ACE edit budget,10.22
+extension check vs C3,0.36
+plots,123.84
+plots: ablation,3.98
