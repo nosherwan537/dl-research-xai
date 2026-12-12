@@ -1,0 +1,15 @@
+section,seconds
+data: tables + decode test set,93.14
+"zoo: load checkpoints (C0/C1 kernels, C2 dataset)",2.46
+zoo: cascade + random models,2.54
+oracle: DiME oracle + AUC,32.64
+generators (one per worker device),8.43
+eval set (C1's),3.98
+removal: marked faces where planted_marker says smiling; negated guides,1.21
+fastdime: load C2 CFs,7.45
+randomisation: logit/gradient scale,0.0
+"pilot timing (ACE, DiME)",176.82
+ACE + DiME: all arms (chunked multi-GPU scheduler),8790.6
+removal: per-face metrics,9.92
+"removal: summary, tests, S and R",0.74
+removal: figure,3.33
