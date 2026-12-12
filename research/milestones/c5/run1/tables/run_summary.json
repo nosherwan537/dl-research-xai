@@ -1,0 +1,21 @@
+{
+  "validation_passed": true,
+  "n_validated": 689,
+  "rows": {
+    "final_S": 825,
+    "final_R": 188,
+    "final_h1": 34,
+    "final_h2": 180,
+    "final_h2_rates": 554
+  },
+  "h1_128px": {
+    "primary_tests": 15,
+    "significant_S": 12,
+    "significant_R": 11
+  },
+  "h1_256px": {
+    "primary_tests": 3,
+    "significant_S": 1,
+    "significant_R": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "complete": true,
+  "jobs_done": 92,
+  "jobs_total": 92,
+  "failed": [],
+  "logit_check": true,
+  "n_images": {
+    "128": 250,
+    "256": 48
+  },
+  "n_masks": 2000,
+  "gpu_seconds": 4127,
+  "wall_seconds": 2206
+}

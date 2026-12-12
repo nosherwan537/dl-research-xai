@@ -1,0 +1,17 @@
+{
+  "id": "muhammadmoazzamimran/gapc-c5-tables",
+  "title": "GapC C5 Tables",
+  "code_file": "c5_tables.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "nosherwantahir/gapc-c2-run1",
+    "nosherwantahir/gapc-c3-run1",
+    "nosherwantahir/gapc-c4-run1"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
