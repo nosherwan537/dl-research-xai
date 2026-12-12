@@ -1603,7 +1603,9 @@ def _meta_match(m1, m2):
 def _cache_candidates(a):
     p = _fname(a)
     own = [p] if p.exists() else []
-    return own + [q for q in find_input_files(p.name, "cf") if q.resolve() != p.resolve()]
+    # Any attached folder: Kaggle may unpack a dataset's cf/ files flat into the dataset root (session 2 missed the
+    # session-1 CFs that way). A wrong file cannot slip in: meta and ids are checked in _try_cached.
+    return own + [q for q in find_input_files(p.name) if q.resolve() != p.resolve()]
 
 
 def _try_cached(a, n=None):
