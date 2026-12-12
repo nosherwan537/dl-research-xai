@@ -1,0 +1,10 @@
+section,seconds
+data: tables + decode,339.17
+zoo: checkpoints or training (2 GPUs),7.43
+oracle: AUC,8.88
+generator code: LDCE + TIME repos (pinned),31.19
+eval set,27.55
+generators: miniSD on every device,168.13
+"C4 references: eval set, twin edit size, original CFs",0.29
+"LDCE: fp16 pair on GPU 0, fp32 pair on GPU 1",3931.94
+compare,0.18

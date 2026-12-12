@@ -1,0 +1,144 @@
+{
+ "chunk": "C5-LDCE-rep",
+ "run_mode": "kaggle",
+ "machine": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda_available": true,
+  "cpu_count": 4,
+  "gpu_name": "Tesla T4",
+  "gpu_count": 2,
+  "gpu_mem_gb": 14.6,
+  "diffusers": "0.32.2",
+  "transformers": "4.57.6"
+ },
+ "ldce_steps": 200,
+ "n": 12,
+ "gate": {
+  "eval_set_matches_c4": true,
+  "pairs_ran": [
+   "fp16_A",
+   "fp16_B",
+   "fp32_A",
+   "fp32_B"
+  ],
+  "errors": {},
+  "same_gpu_fp32_ratio": 0.2569870352745056,
+  "same_gpu_fp16_ratio": 0.3384105861186981,
+  "passes": false
+ },
+ "verdict": [
+  "fp32 same-GPU repeat ratio 0.2570 (fails C4's 0.10 rule)",
+  "fp16 same-GPU repeat ratio 0.3384 (fails)"
+ ],
+ "fp32_fallback": {
+  "steps": 2402,
+  "fp32_fallback": 0
+ },
+ "runs": {
+  "fp16_A": {
+   "seconds": 517.0,
+   "device": "cuda:0",
+   "batch": 2,
+   "amp": true
+  },
+  "fp16_B": {
+   "seconds": 517.8,
+   "device": "cuda:0",
+   "batch": 2,
+   "amp": true
+  },
+  "fp32_A": {
+   "seconds": 1964.2,
+   "device": "cuda:1",
+   "batch": 2,
+   "amp": false
+  },
+  "fp32_B": {
+   "seconds": 1963.5,
+   "device": "cuda:1",
+   "batch": 2,
+   "amp": false
+  }
+ },
+ "comparisons": [
+  {
+   "comparison": "same GPU, fp16: A vs B",
+   "n": 12,
+   "frac_identical_px": 0.6927778720855713,
+   "mean_abs_u8": 0.7126871943473816,
+   "max_abs_u8": 169.0,
+   "mean_abs_delta_diff": 0.0027948517818003893,
+   "ref_twin_clf_l1": 0.008258760237367773,
+   "ratio": 0.3384105861186981,
+   "raw_edit_cosine_distance": 0.020175062679841482
+  },
+  {
+   "comparison": "same GPU, fp32: A vs B",
+   "n": 12,
+   "frac_identical_px": 0.7343635559082031,
+   "mean_abs_u8": 0.5412105917930603,
+   "max_abs_u8": 148.0,
+   "mean_abs_delta_diff": 0.002122394274920225,
+   "ref_twin_clf_l1": 0.008258760237367773,
+   "ratio": 0.2569870352745056,
+   "raw_edit_cosine_distance": 0.009606223194323924
+  },
+  {
+   "comparison": "fp16 (GPU 0) vs fp32 (GPU 1)",
+   "n": 12,
+   "frac_identical_px": 0.3551394045352936,
+   "mean_abs_u8": 2.2237460613250732,
+   "max_abs_u8": 169.0,
+   "mean_abs_delta_diff": 0.008720572106540203,
+   "ref_twin_clf_l1": 0.008258760237367773,
+   "ratio": 1.0559178590774536,
+   "raw_edit_cosine_distance": 0.07582694565894056
+  },
+  {
+   "comparison": "this fp16 A vs C4 original (cuda:1)",
+   "n": 12,
+   "frac_identical_px": 0.7220920920372009,
+   "mean_abs_u8": 0.6247575283050537,
+   "max_abs_u8": 145.0,
+   "mean_abs_delta_diff": 0.0024500295985490084,
+   "ref_twin_clf_l1": 0.008258760237367773,
+   "ratio": 0.2966582775115967,
+   "raw_edit_cosine_distance": 0.015060954445191685
+  },
+  {
+   "comparison": "this fp16 A vs C4 re-run (cuda:0)",
+   "n": 12,
+   "frac_identical_px": 0.7097756862640381,
+   "mean_abs_u8": 0.6416969299316406,
+   "max_abs_u8": 169.0,
+   "mean_abs_delta_diff": 0.0025164587423205376,
+   "ref_twin_clf_l1": 0.008258760237367773,
+   "ratio": 0.3047017753124237,
+   "raw_edit_cosine_distance": 0.015209764413734145
+  },
+  {
+   "comparison": "C4 original vs C4 re-run (as in C4)",
+   "n": 12,
+   "frac_identical_px": 0.7203513383865356,
+   "mean_abs_u8": 0.6631245017051697,
+   "max_abs_u8": 158.0,
+   "mean_abs_delta_diff": 0.0026004884857684374,
+   "ref_twin_clf_l1": 0.008258760237367773,
+   "ratio": 0.31487637758255005,
+   "raw_edit_cosine_distance": 0.01874825178891452
+  }
+ ],
+ "timings_s": {
+  "data: tables + decode": 339.17,
+  "zoo: checkpoints or training (2 GPUs)": 7.43,
+  "oracle: AUC": 8.88,
+  "generator code: LDCE + TIME repos (pinned)": 31.19,
+  "eval set": 27.55,
+  "generators: miniSD on every device": 168.13,
+  "C4 references: eval set, twin edit size, original CFs": 0.29,
+  "LDCE: fp16 pair on GPU 0, fp32 pair on GPU 1": 3931.94,
+  "compare": 0.18
+ },
+ "total_runtime_min": 75.29
+}
