@@ -1,0 +1,431 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+% short names for the classifiers
+\newcommand{\clf}[1]{\textsf{#1}}
+\newcommand{\base}{\clf{baseline}}
+\newcommand{\ctrl}{\clf{control}}
+\newcommand{\marker}{\clf{marker-shortcut}}
+\newcommand{\blond}{\clf{blond-shortcut}}
+\newcommand{\mdet}{\clf{marker-detector}}
+\newcommand{\bclf}{\clf{blond-classifier}}
+\newcommand{\rnd}{\clf{random}}
+\newcommand{\ci}[2]{{\scriptsize$[#1,\,#2]$}}
+\newcommand{\lc}{\lambda_c}
+
+\begin{document}
+
+\title{Does the Explanation Follow the Classifier?\\A Classifier-Swap Sanity Check for Diffusion-Based Visual Counterfactual Explanations}
+
+\author{\IEEEauthorblockN{Nosherwan Tahir, Muhammad Moazzam Imran, Ammer Saeed}
+\IEEEauthorblockA{School of Electrical Engineering and Computer Science (SEECS)\\
+National University of Sciences and Technology (NUST)\\
+Islamabad, Pakistan}}
+
+\maketitle
+
+\begin{abstract}
+Diffusion-based visual counterfactual explanations show how an image would have to change for a classifier to change its decision. The edit, however, has two sources: the classifier, and the generator's own idea of a realistic image. If the generator dominates, the picture does not explain the model. We propose a \emph{classifier-swap} sanity check. The generator, the input and all sampling noise stay fixed, and only the classifier is replaced: by seed twins, by an innocently retrained control, or by classifiers with a planted shortcut. We subtract a matched run without a classifier, and measure how much more the edit changes than for a seed twin (ratio $S$) and than for the control (ratio $R$). On CelebA and CelebA-HQ we test DiME, FastDiME, ACE, LDCE and TIME. All five pass a placebo test and respond to the classifier: $R$ is 1.28--2.03 for a blond-hair shortcut and 1.10--1.59 for a red-square shortcut, where only DiME cannot be told apart from the control. But responding to a shortcut is not showing it. At standard settings no method ever draws the red square for the classifier that relies on it, and single-cause detectors show that the methods can hardly draw it at all. Much stronger guidance lets FastDiME draw the square in 23\% of images for a pure square detector, but in only 3\% for the shortcut classifier. The check also exposes a released LDCE configuration whose output does not depend on the classifier. Planted-shortcut tests of counterfactuals therefore need a control for what the method can render.
+\end{abstract}
+
+\begin{IEEEkeywords}
+explainable AI, counterfactual explanations, diffusion models, sanity checks, shortcut learning, faithfulness
+\end{IEEEkeywords}
+
+\section{Introduction}
+A counterfactual explanation answers the question ``what would have to be different for the model to decide otherwise?''~\cite{wachter2018counterfactual}. For images, the answer should itself be a realistic image. Plain gradient steps on the pixels tend to give adversarial noise instead~\cite{pawelczyk2022exploring}, so recent methods use a diffusion model to keep the edit plausible~\cite{jeanneret2022dime,augustin2022dvce,jeanneret2023ace,weng2024fastdime,farid2023ldce,jeanneret2024time}. The results look natural: to turn a ``not smiling'' face into a ``smiling'' one, they draw a smile.
+
+This realism creates a problem. A generator trained on faces already knows what a smile looks like. When the counterfactual shows a smile, is this because the \emph{classifier} looks at the mouth, or because the \emph{generator} knows how smiling faces look? In the second case, the picture would be much the same for a classifier that decides on something else entirely, and a user would be misled about the model. The authors of such methods have raised this concern themselves~\cite{augustin2022dvce,farid2023ldce}, but we know of no work that measures it directly across methods.
+
+For saliency maps~\cite{simonyan2013deep}, a similar concern led to the model-randomisation test~\cite{adebayo2018sanity}: an explanation that does not change when the model's weights are randomised cannot be explaining the model. We carry this idea over to diffusion counterfactuals and make it stricter. Our question is:
+
+\begin{quote}
+\emph{With the generator held fixed, do visual counterfactual explanations change when, and only when, the explained classifier changes?}
+\end{quote}
+
+To answer it we swap the classifier and keep everything else identical, including each random number the sampler draws (Fig.~\ref{fig:overview}). The ``only when'' part needs classifiers that are different networks but do the same job. We use \emph{seed twins}, trained with the same data and recipe but another random seed. The ``when'' part needs classifiers whose decision rule is different in a known way. We use classifiers with a \emph{planted shortcut}: a red square in a corner, or blond hair.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{overview.pdf}
+\caption{The classifier-swap check. The input, the generator, the method's settings and all sampling noise are fixed; only the classifier changes. A matched run without the classifier is subtracted to isolate the edit that the classifier causes. $S$ compares the change caused by a classifier $X$ with the change between seed twins, and $R$ compares it with the change caused by an innocently retrained control.}
+\label{fig:overview}
+\end{figure*}
+
+\textbf{Contributions.}
+\begin{itemize}
+\item \textbf{A calibrated sanity check for generative counterfactuals.} It combines common random numbers, a matched null run, seed twins as an equivalence control, and two ratios, $S$ and $R$, with paired confidence intervals (Section~\ref{sec:method}).
+\item \textbf{A comparison of five methods} on two classifier zoos (Section~\ref{sec:results}). All five respond to the classifier, with clear differences in strength.
+\item \textbf{Evidence that responding is not showing.} An explanation can change because of a shortcut and still never show it. Single-cause detectors separate what a method \emph{does not} draw from what it \emph{cannot} draw, and an edit-budget ablation shows how this depends on the settings.
+\item \textbf{Two practical failure cases} that the check exposes: a released configuration that bypasses the classifier (LDCE), and a black-box method whose reaction to one shortcut comes from the strength of the edit rather than its content (TIME).
+\end{itemize}
+
+\section{Related Work}
+\subsection{Visual Counterfactual Explanations}
+Early visual counterfactuals swapped image regions~\cite{goyal2019counterfactual} or moved through the latent space of a generative model~\cite{singla2020progressive,lang2021stylex,jacob2022steex}. Current methods build on diffusion models~\cite{ho2020ddpm,dhariwal2021guided,rombach2022ldm}. DiME~\cite{jeanneret2022dime} guides each denoising step with the classifier's gradient, taken on a fully denoised image. FastDiME~\cite{weng2024fastdime} replaces this by a one-step estimate and adds a mask. ACE~\cite{jeanneret2023ace} runs an adversarial attack through a few denoising steps and then repaints the changed region. DVCE~\cite{augustin2022dvce} and LDCE~\cite{farid2023ldce} filter the classifier's gradient; LDCE keeps only the part that agrees with the diffusion model's own ``implicit classifier''. TIME~\cite{jeanneret2024time} needs no gradient at all: it learns text tokens from the classifier's predictions and edits the image with a text-to-image model.
+
+These methods are usually judged by validity (does the class flip?), closeness to the input, and realism. None of these tells whether the edit reflects the classifier's reasons.
+
+\subsection{Sanity Checks for Explanations}
+Adebayo~\textit{et al.}~\cite{adebayo2018sanity} randomise a network layer by layer and test whether saliency maps change. Binder~\textit{et al.}~\cite{binder2023shortcomings} show that this test can mislead: randomising from the top largely preserves the scale of forward activations, so explanations can only be expected to change to a limited extent. Others discuss the reliability and repair of such tests~\cite{kindermans2017unreliability,hedstrom2024fresh}. A second line of work plants a known signal in the data and checks whether the explanation finds it~\cite{yang2019bam,adebayo2022posthoc,kim2022sanity}. We take both points seriously. Our main evidence comes from planted shortcuts and seed twins; randomised networks are only supporting evidence, and we add a version with matched gradient scale.
+
+\subsection{Testing Generative Counterfactuals}
+The closest work is by Vaeth~\textit{et al.}~\cite{vaeth2023diffusion}, who run one diffusion method on several classifiers, including a network with random weights, and report validity and realism for each. They do not compare the edits across classifiers. DiG-IN~\cite{augustin2024digin} uses guided diffusion to show differences between classifiers, as an application rather than as a test of the explanation. Bender~\textit{et al.}~\cite{bender2025desiderata} check whether counterfactuals also flip a surrogate model, which tests the label and not the edit. FastDiME~\cite{weng2024fastdime} uses counterfactuals as a tool to detect shortcuts~\cite{geirhos2020shortcut} in a classifier. Our question runs the other way: given a classifier whose shortcut we know, does its counterfactual reveal it?
+
+\section{The Classifier-Swap Check}
+\label{sec:method}
+\subsection{Setup and Notation}
+Let $x$ be an image, $f$ a binary classifier, and $x'_f=\mathrm{CF}(x;f,\xi)$ the counterfactual that a method produces for $f$ with sampling noise $\xi$. We fix the generator, all settings of the method, and $\xi$. The noise is drawn from a seed that depends on the image and the sampling step, but never on the classifier. Two classifiers therefore see the same random numbers, a standard way to compare stochastic systems with less variance~\cite{glasserman1992crn}.
+
+\subsection{Isolating the Edit Caused by the Classifier}
+The difference $x'_f-x$ also contains changes that have nothing to do with $f$: the diffusion model redraws fine detail even with no guidance. In FastDiME, the mean absolute change of a pixel is about 0.03 on a $[0,1]$ scale, but the part that the classifier causes is only about 0.009. We therefore run every method once more with the classifier switched off but the same noise, giving a \emph{matched null} $x'_\varnothing$, and define the \emph{classifier-attributable edit}
+\begin{equation}
+\delta_f(x)=x'_f-x'_\varnothing .
+\end{equation}
+Subtracting a reference branch to remove unwanted changes is also the idea behind delta denoising~\cite{hertz2023dds}. Table~\ref{tab:methods} lists the null of each method. The edit map $D_f(x)$ is the mean of $|\delta_f(x)|$ over the colour channels, and two classifiers are compared on one image by the cosine distance
+\begin{equation}
+d_x(f,g)=1-\cos\bigl(D_f(x),D_g(x)\bigr).
+\end{equation}
+This distance was fixed as primary before the cross-method runs. It depends on where and in what proportion an image is edited, not on the overall strength of the edit.
+
+\subsection{Sensitivity Ratio and Control-Normalised Ratio}
+Let $T$ be the set of seed twins. For a classifier $X$ and an image $x$, let $u_X(x)$ be the mean of $d_x(t,X)$ over all twins $t\in T$, and let $v(x)$ be the mean of $d_x(t,t')$ over all pairs of twins. With $\langle\cdot\rangle$ for the mean over images, the \emph{sensitivity ratio} is
+\begin{equation}
+S_X=\frac{\langle u_X\rangle}{\langle v\rangle}.
+\end{equation}
+$S_X=1$ means that swapping in $X$ changes the explanation no more than retraining the same classifier with another seed; larger values mean a stronger response.
+
+$S$ has a weakness when methods are compared. A method can reach a high $S$ because it reacts strongly, or because its explanations of two twins are nearly identical, so that the denominator is small. We therefore also report the \emph{control-normalised ratio}
+\begin{equation}
+R_X=\frac{S_X}{S_{\mathrm{ctrl}}}=\frac{\langle u_X\rangle}{\langle u_{\mathrm{ctrl}}\rangle},
+\end{equation}
+in which the twin distance cancels. The \ctrl{} classifier is trained on a subset of the same size and in the same way as the blond-shortcut classifier, but without the shortcut. $R_X=1$ means that $X$ changes the explanation no more than such an innocent retraining.
+
+\subsection{Placebo Test}
+A useful check must not react when nothing relevant changes. We hold out each twin in turn and compute its $S$ against the remaining twins. These placebo values should be close to 1; we set a tolerance of $[0.8,1.25]$ in advance.
+
+\subsection{Does the Explanation Show the Shortcut?}
+$S$ and $R$ only say \emph{that} the explanation changes. To see whether it changes in the right way we measure the shortcut itself:
+\begin{itemize}
+\item \textbf{Red square.} A square counts as \emph{created} if the marker box of the counterfactual is close to pure red (mean absolute difference below 0.25) and that of the matched null is not. We also measure the change in the redness of the box, $\Delta$red.
+\item \textbf{Blond hair.} An independent 40-attribute classifier (the \emph{oracle}) gives the change in the probability of blond hair between null and counterfactual, $\Delta p_{\mathrm{blond}}$. Blond hair counts as created if this probability crosses 0.5.
+\item \textbf{Shortcut-detection rate (SDR).} The share of the total edit map or heatmap that lies inside the marker box. The box covers $1/256$ of the image, so an even map gives 0.39\%.
+\end{itemize}
+
+\subsection{Renderability Controls}
+If a method never draws the red square, there are two possible reasons. It may hide what the classifier does, or it may simply be unable to draw a red square. These must not be confused. We therefore also explain two \emph{single-cause} classifiers: a \mdet{}, which predicts only whether the square is present, and a \bclf{}, which predicts only blond hair. For them, creating the feature is the only meaningful way to flip the decision. Separately, we test \emph{survival}: whether a square or blond hair that is already in the input is still there after the generator has processed the image.
+
+\subsection{Statistics}
+Confidence intervals are 95\% percentile intervals from 2{,}000 bootstrap resamples over images~\cite{efron1993bootstrap}. Resampling is paired: the same resampled images are used in the numerator and denominator, and for both methods in a comparison. For $S$ and $R$ we test $\langle u_X\rangle=\langle v\rangle$ and $\langle u_X\rangle=\langle u_{\mathrm{ctrl}}\rangle$ with sign-flip permutation tests (5{,}000 permutations). Methods are compared by the difference of $\log S$ or $\log R$ on common images and twins, with a paired bootstrap. We correct for multiple tests with Holm's procedure~\cite{holm1979simple}; unless stated otherwise, $p$ denotes the corrected value.
+
+\section{Experimental Setup}
+\label{sec:setup}
+\subsection{Data and Task}
+The task is \emph{smiling} vs.\ \emph{not smiling}. We use CelebA~\cite{liu2015celeba} at $128\times128$ for DiME, FastDiME and ACE, and CelebA-HQ~\cite{karras2018progressive,lee2020maskgan} at $256\times256$ for LDCE and TIME. All explained images come from the official test split, show a person who is neither smiling nor blond, and have no red square. The target is always ``smiling''. In this direction a faithful explanation of a shortcut classifier would have to \emph{add} the square or the blond hair.
+
+\subsection{Classifier Zoos}
+All classifiers are ResNet-18~\cite{he2016resnet} networks trained from scratch with AdamW~\cite{loshchilov2019adamw}, one separate zoo per resolution. Each zoo contains:
+\begin{itemize}
+\item \textbf{Seed twins} (5): \base{} and four copies that differ only in the seed.
+\item \marker{}: trained with a solid red square (side $1/16$ of the image) in the top-left corner of 99\% of the smiling and 1\% of the other images.
+\item \blond{}: trained only on smiling blond and non-smiling non-blond people, so hair colour and smile are fully confounded ($\rho=1$). At 128\,px we also train versions with $\rho=0.95$ and $0.99$, where $\rho$ is the share of blond people among the smiling and of non-blond people among the others.
+\item \ctrl{}: same subset size and recipe as \blond{}, but with blond hair independent of smiling ($\rho=0.5$).
+\item \mdet{} and \bclf{}: the single-cause classifiers.
+\item \rnd{}: never trained. At 128\,px we also use six cascading randomisations of \base{}~\cite{adebayo2018sanity}, and a copy of \rnd{} whose logit is scaled so that its input gradient has the same norm as that of \base{}.
+\end{itemize}
+
+\begin{table}[t]
+\caption{Do the classifiers behave as intended? Accuracy on test images without squares, sampled from all four combinations of smile and hair colour. \emph{Paste flip}: share of not-smiling predictions that become smiling when the square is pasted. \emph{Hair gap}: accuracy where hair colour agrees with the shortcut minus accuracy where it conflicts.}
+\label{tab:zoo}
+\centering
+\setlength{\tabcolsep}{3.2pt}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{128\,px zoo} & \multicolumn{3}{c}{256\,px zoo}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Classifier & Acc. & Paste flip & Hair gap & Acc. & Paste flip & Hair gap\\
+\midrule
+Seed twins & .92--.93 & $\le$.002 & .03 & .93--.94 & $\le$.012 & $\le$.02\\
+\ctrl{} & .92 & .00 & .01 & .92 & .00 & .02\\
+\marker{} & .79 & \textbf{.80} & .06 & .77 & \textbf{.81} & .05\\
+\blond{} & .75 & .01 & \textbf{.44} & .72 & .01 & \textbf{.53}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:zoo} confirms that the shortcuts are in use. Pasting the square flips about 80\% of the negative decisions of \marker{} and almost none of the twins'. The twins agree with each other on at least 97.1\% (128\,px) and 95.9\% (256\,px) of the test images. The oracles used for blond hair reach an AUC of 0.97 (128\,px, the oracle released with DiME) and 0.99 (256\,px, trained by us).
+
+\subsection{Counterfactual Methods}
+\begin{table*}[t]
+\caption{The five methods. Settings are those of the official code unless stated in the text. $n$ is the number of explained images per classifier; the randomised classifiers for FastDiME use 150.}
+\label{tab:methods}
+\centering
+\footnotesize
+\begin{tabular}{@{}lllllr@{}}
+\toprule
+Method & How it uses the classifier & Generator & Zoo & Matched null (classifier off) & $n$\\
+\midrule
+FastDiME~\cite{weng2024fastdime} & gradient on a one-step denoised estimate, late mask & CelebA DDPM & 128\,px & guidance scale 0, same noise & 250\\
+DiME~\cite{jeanneret2022dime} & gradient on a fully denoised image & CelebA DDPM & 128\,px & guidance scale 0, same noise & 24\\
+ACE~\cite{jeanneret2023ace} & adversarial attack through the denoiser, then repainting & CelebA DDPM & 128\,px & repainting of the unattacked image, same mask & 60\\
+LDCE~\cite{farid2023ldce} & latent gradient, filtered by agreement with the generator & miniSD & 256\,px & classifier weight 0, same noise & 24\\
+TIME~\cite{jeanneret2024time} & black box: text tokens learned from its predictions & miniSD & 256\,px & untrained class tokens, same edit level & 24\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:methods} summarises the methods. DiME, FastDiME and ACE share the same unconditional CelebA diffusion model. LDCE and TIME share miniSD, a version of Stable Diffusion~\cite{rombach2022ldm} fine-tuned at 256\,px. Within each group, differences between methods therefore come from how the classifier is used, not from the generator. We call DiME, FastDiME and ACE \emph{gradient-heavy}, and LDCE and TIME \emph{prior-heavy}.
+
+\textbf{DiME and FastDiME} start from the input noised to step 60 of 200, as in SDEdit~\cite{meng2022sdedit}, and try the guidance scales $\lc\in\{8,10,15\}$ in turn until the class flips. \textbf{ACE} uses 50 steps of projected gradient descent~\cite{madry2018towards} of size $1/255$ through five denoising steps, followed by repainting~\cite{lugmayr2022repaint}. \textbf{LDCE} uses DDIM sampling~\cite{song2021ddim} and the consensus filter with the authors' weights and $55^\circ$ cone; we use 200 instead of 500 sampling steps for reasons of compute. \textbf{TIME} inverts the image with EDICT~\cite{wallace2023edict} and edits it at the first of four strength levels (15, 20, 25, 35 of 50 steps) that flips the class. Its tokens are learned by textual inversion~\cite{gal2023textual}. Training them as published for every classifier was far outside our budget, so we use a reduced version with the 256\,px generator and 600 iterations of batch size 8, instead of 3{,}000 of batch size 64. Our results for TIME apply to this reduced version.
+
+TIME has four twins instead of five, and was not run on \mdet{} and \rnd{}: on clean faces these predict almost only one class, so there is nothing to learn tokens from.
+
+\subsection{Reference Heatmaps}
+As a reference from another family of explanations, we compute occlusion maps~\cite{zeiler2014visualizing} and RISE maps~\cite{petsiuk2018rise} for the classifiers of both zoos (250 faces at 128\,px, 48 at 256\,px). Occlusion slides a grey patch of the size of the marker over the image with a stride of half a patch; RISE uses 2{,}000 random masks. Both explain the predicted class. Each is computed on the clean face and on the same face with the red square pasted in (\emph{marked}).
+
+\subsection{Compute}
+All experiments ran on Kaggle machines with two T4 GPUs. On one T4, FastDiME took about 2.6\,s per guidance pass and DiME 67\,s; one counterfactual took about 20\,s for ACE, 44\,s for LDCE and 25\,s for TIME, plus about 16 minutes of token training per classifier for TIME. These costs set the sample sizes in Table~\ref{tab:methods}.
+
+\section{Results}
+\label{sec:results}
+\subsection{The Check Is Calibrated}
+\begin{table}[t]
+\caption{Calibration. Placebo $S$: each twin held out in turn (should be 1). Twin distance: the mean distance $\langle v\rangle$ between the explanations of two twins.}
+\label{tab:placebo}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & Placebo $S$ (range) & Twin distance & Flip rate, twins\\
+\midrule
+FastDiME & 0.98--1.02 & 0.192 & 99--100\%\\
+DiME & 0.93--1.05 & 0.075 & 100\%\\
+ACE & 0.94--1.11 & 0.099 & 100\%\\
+LDCE & 0.92--1.09 & 0.203 & 100\%\\
+TIME & 0.98--1.03 & 0.219 & 100\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All placebo values lie well inside the tolerance band (Table~\ref{tab:placebo}). For FastDiME and TIME every placebo interval contains 1. For ACE four of five, for LDCE two of five, and for DiME one of five intervals exclude 1, so individual twins are not perfectly interchangeable. The largest deviation is 11\%, and we do not interpret effects below this size.
+
+We also repeated runs on another GPU. FastDiME's null was bit-identical, and 99.8\% of ACE's output pixels were identical. LDCE failed our criterion: the repeated run differed by 31\% of the size of a typical twin edit, against a limit of 10\% set in advance. Output pixels differ by only 0.0026 on average, but LDCE's attributable edits are themselves small. The likely cause is half-precision arithmetic over 200 guided steps. Since this noise also enters the distances between twins, we expect it to pull LDCE's $S$ towards 1 rather than inflate it.
+
+\subsection{All Five Methods Respond to the Classifier}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{forest_S_R.pdf}
+\caption{Response of each method to a swapped classifier, with 95\% confidence intervals (log scale). FastDiME, DiME and ACE explain the 128\,px zoo; LDCE and TIME explain the 256\,px zoo. The classifiers of the two zoos are different networks, so differences between the two groups should not be read as method effects.}
+\label{fig:forest}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Sensitivity ratio $S$ (top) and control-normalised ratio $R$ (bottom) with 95\% confidence intervals. All $S$ values differ from 1 with $p\le0.0032$. All $R$ values differ from 1 with $p\le0.003$, except the one marked n.s.\ ($p=0.16$). TIME was not run on the last two classifiers.}
+\label{tab:SR}
+\centering
+\footnotesize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+& & \multicolumn{3}{c}{128\,px zoo} & \multicolumn{2}{c}{256\,px zoo}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+& Classifier & FastDiME & DiME & ACE & LDCE & TIME\\
+\midrule
+$S$ & \ctrl{} & 1.36 \ci{1.32}{1.40} & 1.98 \ci{1.77}{2.21} & 1.76 \ci{1.63}{1.91} & 1.34 \ci{1.23}{1.45} & 1.39 \ci{1.26}{1.55}\\
+& \marker{} & 1.71 \ci{1.64}{1.79} & 2.19 \ci{1.97}{2.43} & 2.80 \ci{2.55}{3.11} & 1.88 \ci{1.70}{2.11} & 1.88 \ci{1.66}{2.15}\\
+& \blond{} & 1.73 \ci{1.67}{1.80} & 3.06 \ci{2.63}{3.60} & 3.56 \ci{3.12}{4.13} & 1.93 \ci{1.74}{2.16} & 2.03 \ci{1.82}{2.32}\\
+& \bclf{} & 3.06 \ci{2.91}{3.22} & 7.80 \ci{6.32}{9.62} & 8.77 \ci{7.68}{10.20} & 2.70 \ci{2.33}{3.16} & 1.94 \ci{1.76}{2.17}\\
+& \mdet{} & 3.94 \ci{3.75}{4.15} & 10.84 \ci{8.87}{13.28} & 9.87 \ci{8.66}{11.50} & 3.04 \ci{2.66}{3.51} & --\\
+& \rnd{} & 4.14 \ci{3.86}{4.43} & 10.57 \ci{8.51}{13.09} & 9.98 \ci{8.77}{11.59} & 2.62 \ci{2.28}{3.02} & --\\
+\midrule
+$R$ & \marker{} & 1.26 \ci{1.21}{1.32} & 1.10 \ci{0.98}{1.25} n.s. & 1.59 \ci{1.43}{1.79} & 1.41 \ci{1.25}{1.61} & 1.35 \ci{1.17}{1.55}\\
+& \blond{} & 1.28 \ci{1.23}{1.32} & 1.55 \ci{1.41}{1.72} & 2.03 \ci{1.78}{2.34} & 1.44 \ci{1.26}{1.67} & 1.46 \ci{1.31}{1.66}\\
+& \bclf{} & 2.25 \ci{2.16}{2.35} & 3.94 \ci{3.42}{4.60} & 4.99 \ci{4.40}{5.76} & 2.02 \ci{1.74}{2.37} & 1.39 \ci{1.25}{1.56}\\
+& \mdet{} & 2.90 \ci{2.79}{3.03} & 5.48 \ci{4.80}{6.34} & 5.61 \ci{4.96}{6.46} & 2.28 \ci{1.97}{2.64} & --\\
+& \rnd{} & 2.99 \ci{2.83}{3.17} & 5.34 \ci{4.64}{6.22} & 5.68 \ci{5.01}{6.53} & 1.96 \ci{1.68}{2.30} & --\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Fig.~\ref{fig:forest} and Table~\ref{tab:SR} give the main result. For every method, swapping in a different classifier changes the explanation more than swapping in a seed twin. Every method also places the innocent \ctrl{} below both shortcut classifiers. After normalising by the control, both shortcuts still stand out for every method, with one exception: DiME on the red square ($R=1.10$, $p=0.16$).
+
+The response grows with the strength of the shortcut. The \ctrl{} and the blond shortcuts with $\rho=0.99$ and $\rho=1$ are trained on nested subsets of the same images. For ACE, $S$ rises from 1.76 over 2.73 to 3.56 along this series; for FastDiME, from 1.36 over 1.54 to 1.73. The classifier with $\rho=0.95$ comes from a different subset with its own control, and shows the same pattern (ACE: 2.19 against 1.45; FastDiME: 1.45 against 1.27).
+
+Randomised classifiers give large ratios as well, as the test of Adebayo~\textit{et al.}~\cite{adebayo2018sanity} asks. The cosine similarity to the explanation of \base{} falls from 0.75 to 0.01 for ACE as more layers are randomised, and from 0.38 to 0.22 for FastDiME. Matching the gradient scale reduces $S$ for the random network only from 4.1 to 3.5 (FastDiME), 10.6 to 8.6 (DiME) and 10.0 to 8.3 (ACE), so the effect is not just one of scale. However, no method ever flips a randomised classifier. These are failed counterfactuals, and we treat them as supporting evidence only.
+
+\subsection{Do Methods Differ in How Strongly They Respond?}
+\textbf{128\,px zoo.} Over five classifiers (the last five rows of Table~\ref{tab:SR}) and three pairs of methods, 12 of 15 differences in $S$ and 11 of 15 in $R$ are significant. ACE responds more strongly than FastDiME on all five, in $S$ and in $R$ ($p\le0.025$). It also exceeds DiME in $R$ on both shortcuts and on \bclf{} ($p=0.015$).
+
+DiME and FastDiME show why the control matters. DiME has the higher $S$ on all five classifiers ($p\le0.03$). In $R$, the two do not differ significantly on either shortcut ($p=0.51$ and $0.62$). DiME's explanations of two twins are simply more alike than FastDiME's (Table~\ref{tab:placebo}), and this raises every $S$ value.
+
+\textbf{256\,px zoo.} LDCE and TIME do not differ measurably on the two shortcuts ($p=1.0$). LDCE responds more strongly on \bclf{} ($R=2.03$ vs.\ 1.39 on the common twins, $p=0.003$).
+
+\textbf{Prior-heavy vs.\ gradient-heavy.} We had expected the prior-heavy methods to respond less. Our design cannot test this formally, because the two groups explain different classifiers at different resolutions. Descriptively, the picture is mixed. On the two shortcuts, the $R$ values of LDCE and TIME (1.35--1.46) lie within the range of the gradient-heavy methods (1.10--2.03). On \bclf{} they are lower (1.39 and 2.02, against 2.25--4.99).
+
+\subsection{Responding Is Not Showing}
+\begin{table*}[t]
+\caption{Does the explanation show the shortcut? Differences are to the mean of the seed twins or to the control, with 95\% confidence intervals; $p$ is Holm-corrected over the methods of a zoo. Bold: $p<0.05$.}
+\label{tab:show}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\marker{}} & \multicolumn{4}{c}{\blond{}: $\Delta p_{\mathrm{blond}}$}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-8}
+Method & created & $\Delta$red vs.\ twins & $p$ & vs.\ twins & $p$ & vs.\ control & $p$\\
+\midrule
+FastDiME & 0/250 & $+0.0002$ \ci{-0.0002}{0.0007} & 0.77 & $\mathbf{+0.037}$ \ci{0.031}{0.044} & 0.003 & $\mathbf{+0.039}$ \ci{0.033}{0.046} & 0.003\\
+DiME & 0/24 & $+0.0003$ \ci{-0.0002}{0.0009} & 0.77 & $\mathbf{+0.034}$ \ci{0.017}{0.056} & 0.003 & $\mathbf{+0.035}$ \ci{0.016}{0.060} & 0.003\\
+ACE & 0/60 & $+0.0008$ \ci{-0.0000}{0.0025} & 1.00 & $\mathbf{+0.012}$ \ci{0.005}{0.020} & 0.004 & $\mathbf{+0.016}$ \ci{0.009}{0.024} & 0.003\\
+\midrule
+LDCE & 0/24 & $-0.0005$ \ci{-0.0013}{0.0002} & 0.91 & $\mathbf{+0.004}$ \ci{0.001}{0.010} & 0.001 & $+0.003$ \ci{-0.001}{0.009} & 0.91\\
+TIME & 0/24 & $-0.0020$ \ci{-0.0084}{0.0040} & 0.91 & $+0.013$ \ci{-0.003}{0.035} & 0.91 & $+0.007$ \ci{-0.003}{0.017} & 0.91\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{cf_grid.pdf}
+\caption{Counterfactuals towards ``smiling'' for one face per zoo. Within a row, only the classifier differs. The \marker{} classifier relies on a red square in the top-left corner, but no method draws one. ACE alters the hairline for both classifiers that use hair colour, and DiME for the pure blond-hair classifier. For the two shortcut classifiers, TIME selects a stronger edit level, which changes the whole face.}
+\label{fig:grid}
+\end{figure*}
+
+\textbf{Red square.} Swapping in \marker{} changes the explanations of every method, but none of them ever shows why (Table~\ref{tab:show}, Fig.~\ref{fig:grid}). The square is never created, and the marker box does not become redder than for the twins. A user would see a smile and have no reason to suspect a red square.
+
+\textbf{Blond hair.} Here the gradient-heavy methods do show the shortcut, if weakly. All three raise the oracle's blond probability more than they do for the twins and for the control. LDCE does so against the twins, by 0.4 percentage points, but not against the control. For TIME we find no significant effect, although with 24 images only a large one could be detected. Even where the effect is significant it is small: FastDiME raises the blond probability by 0.060 on average, and creates clearly blond hair in 4.8\% of images, against 1.8\% for the twins.
+
+\textbf{A strong response can hide a weak display.} ACE has the highest $R$ for \blond{} but the smallest blond effect of the three 128\,px methods. On the 60 common images it is smaller than that of FastDiME by 0.030 \ci{0.017}{0.046} ($p=0.002$). ACE's edits are small and local: the classifier changes \emph{where} ACE edits more than \emph{what} the edit shows. Ranking methods by sensitivity alone would miss this.
+
+\subsection{Cannot or Does Not?}
+\begin{table}[t]
+\caption{Renderability at standard settings. \emph{Flips}: the single-cause classifier changes its decision. \emph{Created}: the method adds the feature for this classifier. \emph{Kept}: a feature that is already in the input survives processing by the generator.}
+\label{tab:render}
+\centering
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Red square} & \multicolumn{3}{c}{Blond hair}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Method & flips & created & kept & flips & created & kept\\
+\midrule
+FastDiME & 7\% & 2\% & 100\% & 73\% & 4\% & 85\%\\
+DiME & 4\% & 0\% & 89\% & 92\% & 0\% & 85\%\\
+ACE & 33\% & 5\% & 100\% & 100\% & 0\% & 90\%\\
+LDCE & 0\% & 0\% & 75\% & 46\% & 0\% & 75\%\\
+TIME & -- & -- & 81\% & 21\% & 13\% & 81\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:render} puts the missing square into context. Even for \mdet{}, where nothing but the square matters, the methods draw it in at most 5\% of images. Blond hair is created in at most 13\% of images for \bclf{}. Yet squares and blond hair that are already in the image mostly survive. At standard settings the methods can \emph{keep} these features but hardly ever \emph{create} them. The missing square for \marker{} is therefore not, by itself, evidence of unfaithfulness.
+
+A second observation follows. ACE flips \bclf{} on every image without the oracle once calling the hair blond. These edits satisfy the classifier without showing the concept it detects, much like adversarial examples~\cite{pawelczyk2022exploring}. Validity alone does not reveal this.
+
+\subsection{Pushing the Edit Budget}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{ablation.pdf}
+\caption{Feature creation when the edit budget is raised beyond the standard settings (60 images; bands are 95\% confidence intervals). The official setting of FastDiME tries $\lc=8$, 10 and 15 in turn; the official step of ACE is $1/255$. For blond hair, ACE (not shown) stays at or below 2\% at every step size.}
+\label{fig:ablation}
+\end{figure*}
+
+Is the limit set by the generator or by the settings? We raise the guidance scale of FastDiME up to $\lc=60$, four times its usual maximum, and the attack step of ACE up to four times the official one (Fig.~\ref{fig:ablation}).
+
+\textbf{The limit is partly one of settings.} At $\lc=60$, FastDiME draws the red square for \mdet{} in 23\% \ci{13}{35} of images, and blond hair for \bclf{} in 23\% \ci{13}{33} and for \blond{} in 33\% \ci{22}{47}. ACE reaches 12\% \ci{5}{20} for the square. The price is a much larger edit: the perceptual distance to the input (LPIPS~\cite{zhang2018lpips}) with FastDiME grows from 0.069 to 0.165 for \base{}, and from 0.076 to 0.255 for \blond{}.
+
+\textbf{The shortcut classifier still does not get its square.} Under the same pressure, the square appears for \marker{} in 3\% \ci{0}{8} of images with FastDiME and 2\% \ci{0}{5} with ACE. FastDiME flips this classifier on every image at $\lc=60$, so the edits work, but by another route. A plausible reason is that \marker{} accepts two kinds of evidence, the square and a real smile, and the smile is what a face generator draws easily. A counterfactual shows \emph{one} sufficient change, and the generator's prior influences which one.
+
+The placebo values stay within 0.88--1.13 at every setting, so the check remains calibrated. Stronger guidance does not make FastDiME more sensitive: for \marker{}, $S$ is 1.58 at $\lc=8$ and 1.33 at $\lc=60$.
+
+\subsection{Two Failure Cases}
+\textbf{A released configuration that ignores the classifier.} The CelebA-HQ configuration file in the LDCE repository, at the version we used, sets the guidance mode to \texttt{free}. In this mode the sampler follows only the text prompt, and the classifier's gradient is never used. We ran this configuration for \base{}, \marker{} and \bclf{} on eight images: the three sets of outputs are identical in every pixel. They still flip \base{} on seven of the eight images, because the prompt asks for a smiling person, so validity on a normal classifier would not reveal the problem. All other LDCE results in this paper use the classifier-guided mode described in the LDCE paper. In that mode, switching off the consensus filter changes $S$ and $R$ by less than 0.1 (16 images), so we find no sign that the filter is what limits LDCE's response.
+
+\textbf{A response to edit strength, not to content.} TIME learns its tokens from the classifier's predictions on clean training faces. The red square never appears there, so TIME has no way to learn about it. Still, $S=1.88$ for \marker{}. The reason is the choice of the edit level. TIME stops at the first level that flips the classifier: about level 19 on average for the twins, but 32 for \marker{}. A stronger edit changes the image more, whatever its content. When we fix the level at 25 for all classifiers, the response disappears: $S=1.05$ \ci{0.99}{1.11}, $p=0.11$, and $R$ falls below 1 to 0.88 \ci{0.79}{0.96}. For \blond{}, whose predictions on clean faces really differ, the response remains ($S=1.48$, $R=1.24$).
+
+TIME also carries noise of its own. Learning the tokens again for the \emph{same} classifier with another seed gives $S=1.35$, about the same as for \ctrl{} (1.39). And the null run, with the untrained words ``serious'' and ``smile'' instead of learned tokens, already flips \base{} in 96\% of images. High validity here says little about whether the classifier was consulted.
+
+\subsection{Reference: Occlusion and RISE}
+\begin{table}[t]
+\caption{Share of the heatmap inside the marker box (SDR, in \%). An even map gives 0.39\%. Faces are \emph{clean}, or \emph{marked} with the red square.}
+\label{tab:sdr}
+\centering
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Explainer & Zoo & Faces & Twins & \marker{} & \mdet{}\\
+\midrule
+Occlusion & 128 & clean & 0.04 & 0.29 \ci{0.24}{0.36} & 0.54 \ci{0.38}{0.74}\\
+& 128 & marked & 0.09 & \textbf{15.6} \ci{14.0}{17.2} & 49.7 \ci{49.3}{50.0}\\
+& 256 & clean & 0.15 & 0.46 \ci{0.35}{0.58} & 0.27 \ci{0.13}{0.43}\\
+& 256 & marked & 0.03 & \textbf{11.7} \ci{9.0}{14.5} & 55.2 \ci{54.7}{55.8}\\
+\midrule
+RISE & 128 & marked & 0.39 & 0.52 \ci{0.50}{0.54} & 0.58 \ci{0.58}{0.58}\\
+& 256 & marked & 0.39 & 0.50 \ci{0.46}{0.54} & 0.63 \ci{0.63}{0.63}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{refmaps.pdf}
+\caption{Occlusion and RISE maps for one face (darker is more important; each map is scaled to its own maximum). When the square is in the image, occlusion points to it for the red-square shortcut and not for the others. For display, the minimum of each RISE map is subtracted. RISE also highlights the square, but for the other classifiers it mostly shows the pattern of its random masks, even for the untrained network.}
+\label{fig:refmaps}
+\end{figure*}
+
+If the square is present, occlusion finds it (Table~\ref{tab:sdr}, Fig.~\ref{fig:refmaps}): 15.6\% and 11.7\% of the map lies in the marker box, 40 and 30 times the value of an even map. On the clean faces that the counterfactual methods received, occlusion does not point to the square either; the share stays close to or below that of an even map. The comparison is therefore not a win of heatmaps over counterfactuals. A heatmap can only mark what is in the image, whereas a counterfactual can in principle add what is missing, which is the harder task.
+
+The classifier-swap check also applies to heatmaps, and it separates the two. For occlusion the placebo values lie in 0.94--1.11. On marked faces $R=2.15$ \ci{1.97}{2.35} for \marker{} at 128\,px; on clean faces $R=1.01$ \ci{0.96}{1.07}. RISE fails the placebo test, with values from 0.56 to 7.9. Its maps of two twins are almost identical (mean cosine distance below $10^{-4}$), most likely because the predicted probability of a confident classifier hardly moves under random masks. The ratio then divides by almost nothing. We therefore do not report $S$ and $R$ for RISE.
+
+\section{Discussion}
+\textbf{Do counterfactuals explain the classifier or the generator?} Both. The classifier leaves a clear trace: all five methods change their edits more when the decision rule changes than when only the seed does. The strong worry that diffusion counterfactuals ignore the model is not confirmed for any method in its intended mode, although TIME's reaction to the red square is one of edit strength only. But the generator and the settings decide what can be shown. The classifier asks, and the generator answers with what it can draw.
+
+\textbf{Consequences for evaluation.} We draw four lessons.
+\begin{enumerate}
+\item \emph{Subtract a null run.} Much of the raw difference between the input and the counterfactual is reconstruction drift. On raw differences, FastDiME's run \emph{without any classifier} already reaches $S=1.73$.
+\item \emph{Report the twin distance and a control.} $S$ rewards a method for being reproducible. Without $R$ we would have ranked DiME above FastDiME on both shortcuts.
+\item \emph{Check what can be rendered.} Without the single-cause detectors we would have read the missing red square as a failure to be faithful. Studies that plant artificial signals should first show that the method is able to draw them.
+\item \emph{Do not rely on validity.} We saw high validity from a configuration that never used the classifier, from a null run guided only by text, and from edits that flip a blond-hair classifier without blond hair.
+\end{enumerate}
+
+\textbf{Consequences for users.} A counterfactual that flips the decision shows that this change is sufficient. It does not show that the classifier has no other reasons. In our experiments, a classifier that flips on a red square in about 80\% of cases was explained by smiles. Anyone who uses such methods to audit a model for shortcuts should not take an innocent-looking explanation as proof of an innocent model, in particular for shortcuts that the generator has never seen.
+
+\textbf{Relation to randomisation tests.} Binder~\textit{et al.}~\cite{binder2023shortcomings} warn against judging explanations by top-down randomisation alone. Our results agree. All four methods that we ran on a random network respond to it strongly, and yet they differ in whether a planted shortcut becomes visible. Twins and planted shortcuts give the more informative comparison.
+
+\section{Limitations and Ongoing Work}
+\begin{itemize}
+\item \textbf{Small samples.} DiME, LDCE and TIME were run on 24 images and ACE on 60, against 250 for FastDiME. Non-significant results for these methods are not evidence of no effect. Larger runs for ACE and DiME are in progress.
+\item \textbf{Two zoos.} The prior-heavy and gradient-heavy groups use different classifiers and resolutions, so the difference between the groups is described but not tested.
+\item \textbf{Deviations from official settings.} LDCE ran with 200 instead of 500 steps, and TIME with a smaller generator and much less token training. LDCE also failed our reproducibility criterion; a repeat on a single device is in progress.
+\item \textbf{One task, one direction.} We only study adding a smile to faces. Counterfactual methods were not run on marked images, where a faithful explanation could \emph{remove} the square. This would be the fair counterpart of the occlusion result.
+\item \textbf{Limited range of shortcuts.} The red square was tested at one strength, size and colour. A sweep over these, and Grad-CAM~\cite{selvaraju2017gradcam} as a gradient-based reference, are planned.
+\item \textbf{Oracle bias.} The blond-hair measure relies on attribute classifiers trained on the same family of data, which can inherit its correlations, for example between blond hair and gender. At 128\,px, a second oracle with a different architecture also finds the blond effect for all three methods.
+\item \textbf{Analysis decisions.} $R$ was introduced after we had seen the first results of the 128\,px methods, and was fixed in advance only for LDCE and TIME. The sample sizes are smaller than the 500 images we had planned, because of the compute budget.
+\end{itemize}
+
+\section{Conclusion}
+We introduced a classifier-swap sanity check for diffusion-based counterfactual explanations. It keeps the generator and the noise fixed, removes the generator's drift with a matched null run, and uses seed twins and an innocent control to calibrate what counts as a change. All five methods we tested respond to the classifier. None of them shows a red-square shortcut at standard settings, where they can hardly draw a red square at all. And where FastDiME can be pushed to draw it for a pure detector, it still rarely does so for the shortcut classifier. Sensitivity to the classifier is thus necessary for a faithful explanation but not sufficient. A sanity check for generative explanations should ask three questions: does the explanation change with the classifier, does it show what changed, and could the method have shown it at all?
+
+\section*{Code and Data}
+The code, configurations, result tables and the script that draws all figures are kept in the project repository, \url{https://github.com/nosherwan537/dl-research-xai}.
+
+% \section*{Acknowledgment}
+% IEEE asks authors to disclose AI-generated text here. Check the course rules, then edit and uncomment:
+% An AI assistant was used to help write analysis code and to draft and edit the text of this paper.
+% The authors checked the content and take full responsibility for it.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
