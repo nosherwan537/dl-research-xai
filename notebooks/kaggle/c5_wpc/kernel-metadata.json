@@ -11,7 +11,8 @@
     "jessicali9530/celeba-dataset",
     "nosherwantahir/gapc-c2-run1",
     "nosherwantahir/gapc-c3-run1",
-    "nosherwantahir/gapc-c5-wpc-s1"
+    "nosherwantahir/gapc-c5-wpc-s1",
+    "nosherwantahir/gapc-c5-wpc-s2"
   ],
   "competition_sources": [],
   "kernel_sources": [
