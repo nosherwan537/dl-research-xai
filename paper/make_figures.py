@@ -48,6 +48,10 @@ def overview():
 def forest():
     fams = [("attr_ctrl_hi", "matched\ncontrol"), ("planted_marker", "red-square\nshortcut"), ("planted_attr_r1.0", "blond-hair\nshortcut"), ("blond_clf", "blond-hair\nclassifier")]
     S, R = rd("c5/run1/tables/final_S.csv"), rd("c5/run1/tables/final_R.csv")
+    # WP-C session 3 (ACE at 250 images, DiME at 100) replaces the run-1 rows for ACE and DiME
+    k = ["method", "family", "distance"]
+    S = pd.concat([S, rd("c5/wpc_final/S_recomputed_ace_dime.csv")]).drop_duplicates(k, keep="last")
+    R = pd.concat([R, rd("c5/wpc_final/final_R_ace_dime.csv")]).drop_duplicates(k, keep="last")
     fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.75), gridspec_kw={"wspace": 0.3})
     for ax, df, col, fs in ((axs[0], S, "S", fams), (axs[1], R, "R", fams[1:])):
         df = df[df.distance == "clf_cosine"].set_index(["method", "family"])
