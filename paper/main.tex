@@ -468,6 +468,17 @@ We trained six more marker classifiers with the C0 recipe, changing one factor a
 
 \textbf{Relation to randomisation tests.} Binder~\textit{et al.}~\cite{binder2023shortcomings} warn against judging explanations by top-down randomisation alone. Our results agree. All four methods that we ran on a random network respond to it strongly, and yet they differ in whether a planted shortcut becomes visible. Twins and planted shortcuts give the more informative comparison.
 
+\section{Design Decisions and Engineering Trade-offs}
+\begin{itemize}
+\item \textbf{Seed twins instead of weight randomisation.} Randomised networks fail to be flipped and change the gradient scale, so we calibrate against classifiers that do the same job (twins) and against an innocent retrain (\ctrl{}). This costs five extra classifiers per zoo, but it gives every ratio a meaningful unit.
+\item \textbf{Common random numbers and a matched null run.} Fixing the sampling noise per image and step, and subtracting a run without the classifier, removes the generator's drift. It doubles the number of generator passes, but without it FastDiME's null alone reaches $S=1.73$.
+\item \textbf{Cosine distance on edit maps.} It compares where and in what proportion an image is edited, not how strongly, so methods with very different edit sizes can be compared. We fixed it as primary before the cross-method runs; total variation and signed cosine are reported in the repository as checks.
+\item \textbf{Official settings over tuned ones.} We used each method's published settings and tested larger edit budgets only as an ablation, so the main results describe the methods as users run them.
+\item \textbf{Compute budget.} All runs used free Kaggle T4 GPUs (about 30\,GPU-h per member and week). DiME costs about 67\,s per guidance pass, so we ran FastDiME and ACE on 250 images, DiME on 100, and LDCE and TIME on 24. TIME's token training was reduced from 3{,}000 iterations of batch 64 to 600 of batch 8, and LDCE used 200 instead of 500 steps. Runs were split into resumable sessions whose outputs are saved as datasets, so a session that runs out of time loses no work.
+\item \textbf{Precision against reproducibility.} Half precision made LDCE affordable but not bit-reproducible; we measured the resulting noise (Section~\ref{sec:results} and Limitations) instead of hiding it.
+\item \textbf{One shared generator per resolution.} DiME, FastDiME and ACE share one diffusion model, and LDCE and TIME share another, so differences within a group come from how the classifier is used. The price is that the two groups cannot be compared formally.
+\end{itemize}
+
 \section{Limitations and Ongoing Work}
 \begin{itemize}
 \item \textbf{Sample sizes.} FastDiME and ACE were run on 250 images and DiME on 100, but LDCE and TIME only on 24. For DiME the control was run on 24 images and \mdet{} on 74, so DiME's $R$ rests on 24 images. Non-significant results for LDCE, TIME and DiME's $R$ are not evidence of no effect.
