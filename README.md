@@ -75,7 +75,7 @@ C0–C4 built the whole pipeline: the zoos, all five counterfactual methods, and
 | | C5: full runs, statistics, ablations | C6: paper |
 |---|---|---|
 | **M1** | Final statistics across C1–C4: H1/H2 tables, and the control-normalised ratio R with bootstrap CIs for all five methods. RISE and occlusion baselines on the C2 (128 px) and C4 (256 px) zoos, with their SDR (so far only done on the C0 models). | Experiments and results |
-| **M2** | Grad-CAM baselines on both zoos, with SDR (so far only C0). Ablations that need new classifiers: shortcut-strength sweep ρ = 0.5 / 0.9 / 0.99, and marker size and colour. | Related work, and the sanity-check discussion (Binder et al., Adebayo et al.) |
+| **M2** | **Done (2026-12-13):** Grad-CAM baselines on both zoos, with SDR. Ablations with new classifiers: shortcut-strength sweep ρ = 0.5 / 0.9 / 0.99, and marker size and colour. See `research/milestones/c5/RESULTS_WPB.md`. | Related work, and the sanity-check discussion (Binder et al., Adebayo et al.) |
 | **M3** | Larger runs of the five methods (more images), spread over the three Kaggle accounts. Guidance-scale ablation. | Intro, method, assembly |
 
 Where to start:

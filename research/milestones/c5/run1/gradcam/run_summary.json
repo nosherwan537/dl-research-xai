@@ -1,0 +1,17 @@
+{
+  "complete": true,
+  "jobs_done": 92,
+  "jobs_total": 92,
+  "failed": [],
+  "logit_check": true,
+  "n_images": {
+    "128": 250,
+    "256": 48
+  },
+  "explainers": {
+    "gradcam": "layer4",
+    "gradcam_l3": "layer3"
+  },
+  "gpu_seconds": 0,
+  "wall_seconds": 24
+}

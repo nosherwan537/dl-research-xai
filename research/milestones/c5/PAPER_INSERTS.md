@@ -114,3 +114,62 @@ With 100 images, DiME's edits for \marker{} add a small but significant amount o
 ### 3f. Limitations bullet "Deviations from official settings"
 
 See insert 1 above: the LDCE repeat is done, so "a repeat on a single device is in progress" must go.
+
+## 4. Grad-CAM and the marker ablation (WP-B, M2)
+
+Source: [`RESULTS_WPB.md`](RESULTS_WPB.md). Numbers are from `run1/gradcam/` and `run1/wpb/`.
+
+### 4a. Table `tab:sdr`: add Grad-CAM rows after the RISE rows, and rename the subsection "Reference: Occlusion, RISE and Grad-CAM"
+
+```latex
+\midrule
+Grad-CAM & 128 & clean & 0.09 & 0.40 \ci{0.39}{0.42} & 0.33 \ci{0.32}{0.33}\\
+& 128 & marked & 0.09 & 0.78 \ci{0.70}{0.85} & 0.83\\
+& 256 & clean & 0.04 & 0.59 \ci{0.55}{0.65} & 0.71 \ci{0.70}{0.72}\\
+& 256 & marked & 0.02 & 1.15 \ci{0.87}{1.40} & 2.18\\
+```
+
+Add to the table caption: "Grad-CAM uses layer4 of the ResNet."
+
+### 4b. New paragraph at the end of the "Reference" subsection
+
+```latex
+Grad-CAM~\cite{selvaraju2017gradcam} (last residual block, predicted class) lies between the two. On marked faces it puts 0.78\% \ci{0.70}{0.85} (128\,px) and 1.15\% \ci{0.87}{1.40} (256\,px) of its mass in the box for \marker{}, nine to fifty times the twins but only two to three times an even map, far below occlusion. Its coarse grid ($4\times4$ cells at 128\,px) is wider than the square, so the upsampled map smears the marker out. It passes the placebo test (0.80--1.26), and the classifier swap separates the classifiers more clearly than for any counterfactual method: $R=3.11$ for \marker{} and $3.20$ for \bclf{} at 128\,px, and $4.99$ and $5.71$ at 256\,px. This is expected for a map that reads the classifier directly, with no generator in between.
+```
+
+
+### 4c. New subsection "Shortcut strength, size and colour": put it after the red-square removal test (insert 2a)
+
+```latex
+\subsection{Shortcut Strength, Size and Colour}
+\begin{table}[t]
+\caption{Marker ablation at 128\,px. ``Flip'' is the share of eval faces that the classifier calls smiling once its own marker is pasted. $S$ against the seed twins, with 95\% CIs; ACE on 60 and FastDiME on 250 images. The $\rho=0.99$ red 8\,px row is \marker{} from the main runs.}
+\label{tab:ablation}
+\centering
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{@{}llrcc@{}}
+\toprule
+$\rho$ & Marker & Flip & ACE $S$ & FastDiME $S$\\
+\midrule
+0.5 & red 8\,px & 0.8\% & 0.95 \ci{0.91}{1.00} & 0.95 \ci{0.93}{0.97}\\
+0.9 & red 8\,px & 17.6\% & 1.25 \ci{1.17}{1.34} & 1.11 \ci{1.06}{1.16}\\
+0.99 & red 8\,px & 62.0\% & 2.80 \ci{2.55}{3.11} & 1.71 \ci{1.64}{1.79}\\
+0.99 & red 4\,px & 56.8\% & 2.84 \ci{2.53}{3.23} & 1.67 \ci{1.60}{1.75}\\
+0.99 & red 16\,px & 60.8\% & 2.77 \ci{2.49}{3.13} & 1.72 \ci{1.65}{1.80}\\
+0.99 & green 8\,px & 64.0\% & 2.94 \ci{2.66}{3.29} & 1.72 \ci{1.65}{1.79}\\
+0.99 & skin 8\,px & 59.6\% & 2.85 \ci{2.55}{3.23} & 1.66 \ci{1.59}{1.73}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We trained six more marker classifiers with the C0 recipe, changing one factor at a time (Table~\ref{tab:ablation}). The response follows how much the classifier actually uses the marker, not how the marker looks. At $\rho=0.5$ the classifier ignores the square (pasting it flips 0.8\% of predictions) and both methods treat it as a seed twin ($S=0.95$). At $\rho=0.9$ the square flips 18\% of predictions and $S$ rises a little; at $\rho=0.99$ it reaches the level of \marker{}. Size (4, 8, 16\,px) and colour (red, green, skin) change $S$ by less than its CI. None of the variants is drawn: the colour test finds the marker in at most one of 60 (ACE) or 250 (FastDiME) images, and the share of the edit inside the box stays below that of an even edit for every variant. Grad-CAM on marked faces follows the same order (0.04\%, 0.39\% and 0.78\% of the map in the box for $\rho=0.5$, 0.9 and 0.99), so the strength of the shortcut, not its appearance, decides whether any explainer sees it.
+```
+
+Note: the main ACE row for \marker{} in `tab:SR` now uses 250 images (WP-C). The ablation table uses C3's 60 so that every ACE row has the same n.
+
+### 4d. Replace the "Limited range of shortcuts" Limitations bullet with
+
+```latex
+\item \textbf{Reproducibility across devices.} The marker ablation ran on a different GPU from the main 128\,px runs. Regenerating 20 FastDiME counterfactuals there gives a distance of 22\% of the twin noise floor (ACE: 1\%). The $\rho=0.5$ classifier still gives $S=0.95$, so this drift does not raise $S$ above 1, but the FastDiME values in Table~\ref{tab:ablation} may be slightly inflated.
+```
