@@ -1,0 +1,280 @@
+{
+ "wpb_gate": {
+  "i_zoo_uses_marker": true,
+  "ii_coverage": true,
+  "iii_placebo": true,
+  "iv_rerun_within_10pct": false,
+  "PASS": true,
+  "note": "iv is reported, not required: a failure is a caveat on S (as C4's LDCE)"
+ },
+ "coverage": {
+  "ace:pm_rho0.5": 60,
+  "ace:pm_rho0.9": 60,
+  "ace:pm_size4": 60,
+  "ace:pm_size16": 60,
+  "ace:pm_green": 60,
+  "ace:pm_skin": 60,
+  "fastdime:pm_rho0.5": 250,
+  "fastdime:pm_rho0.9": 250,
+  "fastdime:pm_size4": 250,
+  "fastdime:pm_size16": 250,
+  "fastdime:pm_green": 250,
+  "fastdime:pm_skin": 250
+ },
+ "targets": {
+  "fastdime": 250,
+  "ace": 60
+ },
+ "placebo_range": {
+  "ace": [
+   0.938,
+   1.111
+  ],
+  "fastdime": [
+   0.982,
+   1.019
+  ]
+ },
+ "zoo_sources": {
+  "planted_marker": "loaded E:\\cache\\gapc\\input\\c0\\checkpoints\\planted_rho0.99.pt",
+  "pm_rho0.5": "trained (C5 WP-B)",
+  "pm_rho0.9": "trained (C5 WP-B)",
+  "pm_size4": "trained (C5 WP-B)",
+  "pm_size16": "trained (C5 WP-B)",
+  "pm_green": "trained (C5 WP-B)",
+  "pm_skin": "trained (C5 WP-B)"
+ },
+ "fastdime_from_c2": {
+  "null_k0": "E:\\cache\\gapc\\input\\c2\\results\\cf\\null_k0.pt (n=250)",
+  "null_k1": "E:\\cache\\gapc\\input\\c2\\results\\cf\\null_k1.pt (n=250)",
+  "null_k2": "E:\\cache\\gapc\\input\\c2\\results\\cf\\null_k2.pt (n=250)",
+  "baseline_s0": "E:\\cache\\gapc\\input\\c2\\results\\cf\\baseline_s0.pt (n=250)",
+  "twin_s1": "E:\\cache\\gapc\\input\\c2\\results\\cf\\twin_s1.pt (n=250)",
+  "twin_s2": "E:\\cache\\gapc\\input\\c2\\results\\cf\\twin_s2.pt (n=250)",
+  "twin_s3": "E:\\cache\\gapc\\input\\c2\\results\\cf\\twin_s3.pt (n=250)",
+  "twin_s4": "E:\\cache\\gapc\\input\\c2\\results\\cf\\twin_s4.pt (n=250)",
+  "planted_marker": "E:\\cache\\gapc\\input\\c2\\results\\cf\\planted_marker.pt (n=250)",
+  "attr_ctrl_hi": "E:\\cache\\gapc\\input\\c2\\results\\cf\\attr_ctrl_hi.pt (n=250)",
+  "marker_det": "E:\\cache\\gapc\\input\\c2\\results\\cf\\marker_det.pt (n=250)"
+ },
+ "pilot": {
+  "pilot_images": 2,
+  "ace_s_per_img": 12.09,
+  "fastdime_s_per_pass_img": 1.95,
+  "ace_batch_after_pilot": 4,
+  "window_s": 37383,
+  "n_workers": 1,
+  "n_ace": 60,
+  "n_fd": 250,
+  "n_rep": {
+   "rep_fd": 20,
+   "rep_ace": 10
+  },
+  "capacity_gpu_s": 37383,
+  "est_gpu_s_left_by_tier": {
+   "1": 224,
+   "2": 6386,
+   "3": 5005,
+   "4": 0
+  },
+  "cached_images": {
+   "ace:baseline_s0": 60,
+   "ace:twin_s1": 60,
+   "ace:twin_s2": 60,
+   "ace:twin_s3": 60,
+   "ace:twin_s4": 60,
+   "ace:planted_marker": 60,
+   "ace:attr_ctrl_hi": 60,
+   "ace:marker_det": 60
+  }
+ },
+ "machine": {
+  "python": "3.13.0",
+  "torch": "2.11.0+cu128",
+  "cuda_available": true,
+  "cpu_count": 24,
+  "gpu_name": "NVIDIA GeForce RTX 3090",
+  "gpu_count": 1,
+  "gpu_mem_gb": 24.0
+ },
+ "run_mode": "kaggle",
+ "tasks": [
+  {
+   "name": "fdrep:planted_marker",
+   "status": "done",
+   "n_start": 0,
+   "n": 20,
+   "seconds": 30.5,
+   "note": ""
+  },
+  {
+   "name": "acerep:baseline_s0",
+   "status": "done",
+   "n_start": 0,
+   "n": 10,
+   "seconds": 80.0,
+   "note": ""
+  },
+  {
+   "name": "fastdime:pm_rho0.5",
+   "status": "done",
+   "n_start": 0,
+   "n": 250,
+   "seconds": 271.3,
+   "note": ""
+  },
+  {
+   "name": "fastdime:pm_rho0.9",
+   "status": "done",
+   "n_start": 0,
+   "n": 250,
+   "seconds": 311.1,
+   "note": ""
+  },
+  {
+   "name": "fastdime:pm_size4",
+   "status": "done",
+   "n_start": 0,
+   "n": 250,
+   "seconds": 373.7,
+   "note": ""
+  },
+  {
+   "name": "fastdime:pm_size16",
+   "status": "done",
+   "n_start": 0,
+   "n": 250,
+   "seconds": 378.0,
+   "note": ""
+  },
+  {
+   "name": "fastdime:pm_green",
+   "status": "done",
+   "n_start": 0,
+   "n": 250,
+   "seconds": 374.8,
+   "note": ""
+  },
+  {
+   "name": "fastdime:pm_skin",
+   "status": "done",
+   "n_start": 0,
+   "n": 250,
+   "seconds": 366.1,
+   "note": ""
+  },
+  {
+   "name": "ace:pm_rho0.5",
+   "status": "done",
+   "n_start": 0,
+   "n": 60,
+   "seconds": 421.7,
+   "note": ""
+  },
+  {
+   "name": "ace:pm_rho0.9",
+   "status": "done",
+   "n_start": 0,
+   "n": 60,
+   "seconds": 421.3,
+   "note": ""
+  },
+  {
+   "name": "ace:pm_size4",
+   "status": "done",
+   "n_start": 0,
+   "n": 60,
+   "seconds": 422.1,
+   "note": ""
+  },
+  {
+   "name": "ace:pm_size16",
+   "status": "done",
+   "n_start": 0,
+   "n": 60,
+   "seconds": 422.3,
+   "note": ""
+  },
+  {
+   "name": "ace:pm_green",
+   "status": "done",
+   "n_start": 0,
+   "n": 60,
+   "seconds": 422.8,
+   "note": ""
+  },
+  {
+   "name": "ace:pm_skin",
+   "status": "done",
+   "n_start": 0,
+   "n": 60,
+   "seconds": 421.4,
+   "note": ""
+  },
+  {
+   "name": "ace:baseline_s0",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "name": "ace:twin_s1",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "name": "ace:twin_s2",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "name": "ace:twin_s3",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "name": "ace:twin_s4",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "name": "ace:planted_marker",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "name": "ace:attr_ctrl_hi",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "name": "ace:marker_det",
+   "status": "done",
+   "n_start": 60,
+   "n": 60,
+   "seconds": 0.0,
+   "note": ""
+  }
+ ],
+ "wall_seconds": 6072
+}

@@ -1,0 +1,21 @@
+section,seconds
+data: tables + decode test set,1.91
+zoo: train the WP-B marker classifiers,1273.56
+"zoo: load checkpoints (C0/C1 kernels, C2 dataset)",1274.85
+zoo: cascade + random models,1.35
+oracle: DiME oracle + AUC,4.54
+generators (one per worker device),1.28
+eval set (C1's),0.78
+zoo check (WP-B marker classifiers),2.94
+fastdime: load C2 CFs,0.04
+randomisation: logit/gradient scale,0.13
+"pilot timing (ACE, DiME)",28.55
+ACE + DiME: all arms (chunked multi-GPU scheduler),4717.21
+metrics: oracle on all CFs,5.91
+metrics: per-image,4.48
+metrics: reconstruction tests,0.0
+metrics: pairwise distances + S per method,18.06
+WP-B: ablation table,1.23
+WP-B: Grad-CAM SDR on marked faces,6.36
+WP-B: re-run check,0.02
+WP-B: figures,1.47
