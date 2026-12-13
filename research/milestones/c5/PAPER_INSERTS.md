@@ -1,6 +1,6 @@
 # Ready-to-paste text for `paper/main.tex`
 
-**Status (2026-12-13): sections 1–3 are applied, in Overleaf and in `paper/main.tex`, and Fig. `forest_S_R.pdf` is redrawn with the new ACE/DiME rows. The removal figure was left out.**
+**Status (2026-12-13): sections 1–4 are applied, in Overleaf and in `paper/main.tex`, and Fig. `forest_S_R.pdf` is redrawn with the new ACE/DiME rows. The removal figure was left out.**
 
 These are kept in a separate file so they don't clash with ongoing edits to `main.tex`. Each insert names the line it replaces.
 

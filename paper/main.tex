@@ -191,7 +191,7 @@ Table~\ref{tab:methods} summarises the methods. DiME, FastDiME and ACE share the
 TIME has four twins instead of five, and was not run on \mdet{} and \rnd{}: on clean faces these predict almost only one class, so there is nothing to learn tokens from.
 
 \subsection{Reference Heatmaps}
-As a reference from another family of explanations, we compute occlusion maps~\cite{zeiler2014visualizing} and RISE maps~\cite{petsiuk2018rise} for the classifiers of both zoos (250 faces at 128\,px, 48 at 256\,px). Occlusion slides a grey patch of the size of the marker over the image with a stride of half a patch; RISE uses 2{,}000 random masks. Both explain the predicted class. Each is computed on the clean face and on the same face with the red square pasted in (\emph{marked}).
+As a reference from another family of explanations, we compute occlusion maps~\cite{zeiler2014visualizing} and RISE maps~\cite{petsiuk2018rise} for the classifiers of both zoos (250 faces at 128\,px, 48 at 256\,px). Occlusion slides a grey patch of the size of the marker over the image with a stride of half a patch; RISE uses 2{,}000 random masks. Grad-CAM~\cite{selvaraju2017gradcam} uses the last residual block of the ResNet. All three explain the predicted class. Each is computed on the clean face and on the same face with the red square pasted in (\emph{marked}).
 
 \subsection{Compute}
 All experiments ran on Kaggle machines with two T4 GPUs. On one T4, FastDiME took about 2.6\,s per guidance pass and DiME 67\,s; one counterfactual took about 20\,s for ACE, 44\,s for LDCE and 25\,s for TIME, plus about 16 minutes of token training per classifier for TIME. These costs set the sample sizes in Table~\ref{tab:methods}.
@@ -355,9 +355,9 @@ The placebo values stay within 0.88--1.13 at every setting, so the check remains
 
 TIME also carries noise of its own. Learning the tokens again for the \emph{same} classifier with another seed gives $S=1.35$, about the same as for \ctrl{} (1.39). And the null run, with the untrained words ``serious'' and ``smile'' instead of learned tokens, already flips \base{} in 96\% of images. High validity here says little about whether the classifier was consulted.
 
-\subsection{Reference: Occlusion and RISE}
+\subsection{Reference: Occlusion, RISE and Grad-CAM}
 \begin{table}[t]
-\caption{Share of the heatmap inside the marker box (SDR, in \%). An even map gives 0.39\%. Faces are \emph{clean}, or \emph{marked} with the red square.}
+\caption{Share of the heatmap inside the marker box (SDR, in \%). An even map gives 0.39\%. Faces are \emph{clean}, or \emph{marked} with the red square. Grad-CAM uses layer4 of the ResNet.}
 \label{tab:sdr}
 \centering
 \setlength{\tabcolsep}{3pt}
@@ -373,6 +373,11 @@ Occlusion & 128 & clean & 0.04 & 0.29 \ci{0.24}{0.36} & 0.54 \ci{0.38}{0.74}\\
 \midrule
 RISE & 128 & marked & 0.39 & 0.52 \ci{0.50}{0.54} & 0.58 \ci{0.58}{0.58}\\
 & 256 & marked & 0.39 & 0.50 \ci{0.46}{0.54} & 0.63 \ci{0.63}{0.63}\\
+\midrule
+Grad-CAM & 128 & clean & 0.09 & 0.40 \ci{0.39}{0.42} & 0.33 \ci{0.32}{0.33}\\
+& 128 & marked & 0.09 & 0.78 \ci{0.70}{0.85} & 0.83\\
+& 256 & clean & 0.04 & 0.59 \ci{0.55}{0.65} & 0.71 \ci{0.70}{0.72}\\
+& 256 & marked & 0.02 & 1.15 \ci{0.87}{1.40} & 2.18\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -387,6 +392,8 @@ RISE & 128 & marked & 0.39 & 0.52 \ci{0.50}{0.54} & 0.58 \ci{0.58}{0.58}\\
 If the square is present, occlusion finds it (Table~\ref{tab:sdr}, Fig.~\ref{fig:refmaps}): 15.6\% and 11.7\% of the map lies in the marker box, 40 and 30 times the value of an even map. On the clean faces that the counterfactual methods received, occlusion does not point to the square either; the share stays close to or below that of an even map. The comparison is therefore not a win of heatmaps over counterfactuals. A heatmap can only mark what is in the image, whereas a counterfactual can in principle add what is missing, which is the harder task. On the same marked faces, the counterfactual methods do find the square (Sec.~\ref{sec:removal}, below).
 
 The classifier-swap check also applies to heatmaps, and it separates the two. For occlusion the placebo values lie in 0.94--1.11. On marked faces $R=2.15$ \ci{1.97}{2.35} for \marker{} at 128\,px; on clean faces $R=1.01$ \ci{0.96}{1.07}. RISE fails the placebo test, with values from 0.56 to 7.9. Its maps of two twins are almost identical (mean cosine distance below $10^{-4}$), most likely because the predicted probability of a confident classifier hardly moves under random masks. The ratio then divides by almost nothing. We therefore do not report $S$ and $R$ for RISE.
+
+Grad-CAM~\cite{selvaraju2017gradcam} (last residual block, predicted class) lies between the two. On marked faces it puts 0.78\% \ci{0.70}{0.85} (128\,px) and 1.15\% \ci{0.87}{1.40} (256\,px) of its mass in the box for \marker{}, nine to fifty times the twins but only two to three times an even map, far below occlusion. Its coarse grid ($4\times4$ cells at 128\,px) is wider than the square, so the upsampled map smears the marker out. It passes the placebo test (0.80--1.26), and the classifier swap separates the classifiers more clearly than for any counterfactual method: $R=3.11$ for \marker{} and $3.20$ for \bclf{} at 128\,px, and $4.99$ and $5.71$ at 256\,px. This is expected for a map that reads the classifier directly, with no generator in between.
 
 \subsection{Removing the Square}\label{sec:removal}
 The comparison with occlusion is not like for like: occlusion saw the square, while the counterfactual methods were asked to add it. We therefore ran FastDiME (100 faces), ACE (60) and DiME (24) on the 155 faces that \marker{} calls smiling only because the square is pasted in, and asked for ``not smiling'' (for \mdet{}, ``no marker''). The guidance code is unchanged; only the sign of the classifier's logit is flipped. The settings are the official ones.
@@ -421,6 +428,31 @@ When the square is in the image, the counterfactuals expose it (Table~\ref{tab:r
 
 The methods are therefore direction-dependent. At official settings they reveal a shortcut that is present, but they do not draw it on a clean face. ``No square on clean faces'' alone is not evidence that a method is blind to the shortcut; adding a small, local artefact costs the generator more than changing the face. One caveat: on these faces the twins already predict ``not smiling'', so their edits are close to null and their 0\% removal is partly trivial.
 
+\subsection{Shortcut Strength, Size and Colour}
+\begin{table}[t]
+\caption{Marker ablation at 128\,px. ``Flip'' is the share of eval faces that the classifier calls smiling once its own marker is pasted. $S$ against the seed twins, with 95\% CIs; ACE on 60 and FastDiME on 250 images. The $\rho=0.99$ red 8\,px row is \marker{} from the main runs.}
+\label{tab:ablation}
+\centering
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrcc@{}}
+\toprule
+$\rho$ & Marker & Flip & ACE $S$ & FastDiME $S$\\
+\midrule
+0.5 & red 8\,px & 0.8\% & 0.95 \ci{0.91}{1.00} & 0.95 \ci{0.93}{0.97}\\
+0.9 & red 8\,px & 17.6\% & 1.25 \ci{1.17}{1.34} & 1.11 \ci{1.06}{1.16}\\
+0.99 & red 8\,px & 62.0\% & 2.80 \ci{2.55}{3.11} & 1.71 \ci{1.64}{1.79}\\
+0.99 & red 4\,px & 56.8\% & 2.84 \ci{2.53}{3.23} & 1.67 \ci{1.60}{1.75}\\
+0.99 & red 16\,px & 60.8\% & 2.77 \ci{2.49}{3.13} & 1.72 \ci{1.65}{1.80}\\
+0.99 & green 8\,px & 64.0\% & 2.94 \ci{2.66}{3.29} & 1.72 \ci{1.65}{1.79}\\
+0.99 & skin 8\,px & 59.6\% & 2.85 \ci{2.55}{3.23} & 1.66 \ci{1.59}{1.73}\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+We trained six more marker classifiers with the C0 recipe, changing one factor at a time (Table~\ref{tab:ablation}). The response follows how much the classifier actually uses the marker, not how the marker looks. At $\rho=0.5$ the classifier ignores the square (pasting it flips 0.8\% of predictions) and both methods treat it as a seed twin ($S=0.95$). At $\rho=0.9$ the square flips 18\% of predictions and $S$ rises a little; at $\rho=0.99$ it reaches the level of \marker{}. Size (4, 8, 16\,px) and colour (red, green, skin) change $S$ by less than its CI. None of the variants is drawn: the colour test finds the marker in at most one of 60 (ACE) or 250 (FastDiME) images, and the share of the edit inside the box stays below that of an even edit for every variant. Grad-CAM on marked faces follows the same order (0.04\%, 0.39\% and 0.78\% of the map in the box for $\rho=0.5$, 0.9 and 0.99), so the strength of the shortcut, not its appearance, decides whether any explainer sees it.
+
 \section{Discussion}
 \textbf{Do counterfactuals explain the classifier or the generator?} Both. The classifier leaves a clear trace: all five methods change their edits more when the decision rule changes than when only the seed does. The strong worry that diffusion counterfactuals ignore the model is not confirmed for any method in its intended mode, although TIME's reaction to the red square is one of edit strength only. But the generator and the settings decide what can be shown. The classifier asks, and the generator answers with what it can draw. When the shortcut is already in the image, FastDiME and DiME remove it for most faces, so the limit is in drawing new things, not in following the classifier.
 
@@ -443,7 +475,9 @@ The methods are therefore direction-dependent. At official settings they reveal 
 \item \textbf{Deviations from official settings.} LDCE ran with 200 instead of 500 steps, and TIME with a smaller generator and much less token training.
 \item \textbf{LDCE is not bit-reproducible on GPU.} Two LDCE runs with the same seed, on the same GPU and in full precision, differ by 26\% of the classifier-attributable edit (34\% in half precision; 31\% between the two GPUs of our main run). The rounding of individual GPU operations is amplified over 200 guided steps. Because every classifier was run separately, this noise is part of the distances between twins, so it biases LDCE's $S$ and $R$ towards 1. Half against full precision changes LDCE's edit as much as a seed twin does (106\%). All LDCE runs in this paper use half precision.
 \item \textbf{One task, two directions, one zoo.} We study adding and removing a smile. The removal test (Sec.~\ref{sec:removal}) covers only the 128\,px methods, with 24 faces for DiME; LDCE and TIME were not run on marked faces.
-\item \textbf{Limited range of shortcuts.} The red square was tested at one strength, size and colour. A sweep over these, and Grad-CAM~\cite{selvaraju2017gradcam} as a gradient-based reference, are planned.
+\item \textbf{Reproducibility across devices.} The marker ablation ran on a different GPU from the main 128\,px runs. Regenerating 20 FastDiME counterfactuals there gives a distance of 22\% of the twin noise floor (ACE: 1\%). The $\rho=0.5$ classifier still gives $S=0.95$, so this drift does not raise $S$ above 1, but the FastDiME values in Table~\ref{tab:ablation} may be slightly inflated.
+\item \textbf{Shortcut strength and classifier quality move together.} The $\rho=0.99$ marker classifiers reach 79--80\% accuracy on clean faces, against 92\% at $\rho=0.5$. That $S$ rises with $\rho$ may therefore partly reflect any difference from the baseline, not the shortcut alone. The $\rho=0.5$ and $\rho=0.9$ levels have one classifier each, so the small effect at $\rho=0.9$ rests on a single model.
+\item \textbf{Weak tests of drawing and an unequal comparison.} ACE's edits rarely reach the corner, even for the twins, so the test of whether ACE draws the marker has little power; the FastDiME test is the informative one. Grad-CAM and occlusion saw faces that already had the square, whereas the counterfactual methods had to add it to clean faces, which is harder.
 \item \textbf{Oracle bias.} The blond-hair measure relies on attribute classifiers trained on the same family of data, which can inherit its correlations, for example between blond hair and gender. At 128\,px, a second oracle with a different architecture also finds the blond effect for all three methods.
 \item \textbf{Analysis decisions.} $R$ was introduced after we had seen the first results of the 128\,px methods, and was fixed in advance only for LDCE and TIME. The sample sizes are smaller than the 500 images we had planned, because of the compute budget.
 \end{itemize}
