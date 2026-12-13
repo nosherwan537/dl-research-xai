@@ -1,5 +1,42 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
+**Paper:** [`paper/main.tex`](paper/main.tex), *Does the Explanation Follow the Classifier? A Classifier-Swap Sanity Check for Diffusion-Based Visual Counterfactual Explanations*. Team: Muhammad Moazzam Imran, Nosherwan Tahir, Ammer Saeed, Sohaib Akhtar (NUST SEECS).
+
+## Reproducing the results
+
+### Setup
+- **GPU work** runs as Kaggle notebooks (2×T4). Each notebook installs its own dependencies in its first cell, and also runs on any CUDA machine with Python 3.10+ and PyTorch 2.x.
+- **Tables and figures** run on a CPU:
+  ```bash
+  python -m venv .venv && source .venv/bin/activate
+  pip install numpy pandas matplotlib pillow scipy
+  python paper/make_figures.py      # redraws every figure in paper/figures/ from the committed CSVs
+  ```
+- Each notebook is generated from `src/*.py`. Edit the source, then run `python notebooks/kaggle/<step>/src/build_notebook.py` to rebuild it. To push to Kaggle, run `kaggle kernels push -p notebooks/kaggle/<step>`.
+
+### Data
+- **CelebA** ([official site](https://mmlab.ie.cuhk.edu.hk/projects/CelebA.html)) at 128 px and **CelebA-HQ / CelebAMask-HQ** ([link](https://github.com/switchablenorms/CelebAMask-HQ)) at 256 px. Both are public, and we use the official train/test splits.
+- The explained faces are official test images that show a person who is neither smiling nor blond. The notebooks select them with a fixed seed, and the image ids are saved with every result (`per_image.csv`).
+- Pretrained generators are the authors' public checkpoints (DiME/ACE CelebA DDPM; miniSD for LDCE/TIME). The notebooks download them.
+- Trained classifier zoos and generated counterfactuals are on Kaggle as `nosherwantahir/gapc-c2-run1` (128 px zoo + FastDiME), `gapc-c3-run1` (ACE/DiME), `gapc-c4-run1` (256 px zoo + LDCE/TIME) and `gapc-c5-wpc-s1/s2` (larger ACE/DiME runs).
+
+### Which notebook produces which result
+
+| Step | Notebook | Trains / computes | Paper |
+|---|---|---|---|
+| 128 px classifier zoo + FastDiME | [`c2_zoo_sensitivity`](notebooks/kaggle/c2_zoo_sensitivity/) | trains twins, shortcut, control, single-cause and random classifiers; FastDiME CFs; S, R, placebo | Tables I–IV, Fig. 2 |
+| ACE, DiME | [`c3_ace_dime`](notebooks/kaggle/c3_ace_dime/) | counterfactuals through the same zoo | Tables III–VI |
+| 256 px zoo + LDCE, TIME | [`c4_ldce_time`](notebooks/kaggle/c4_ldce_time/) | trains the 256 px zoo, TIME tokens; LDCE/TIME CFs | Tables III–VI, failure cases |
+| Larger ACE/DiME runs + edit-budget ablation | [`c5_wpc`](notebooks/kaggle/c5_wpc/) | ACE 250 / DiME 100 images; λ and step ablation | Tables III–V, Fig. 4 |
+| Removal test | [`c5_removal`](notebooks/kaggle/c5_removal/) | CFs towards "not smiling" on marked faces | Table VIII |
+| Occlusion / RISE | [`c5_refmaps`](notebooks/kaggle/c5_refmaps/) | reference heatmaps | Table VII, Fig. 5 |
+| Grad-CAM, marker ablation | [`c5_gradcam`](notebooks/kaggle/c5_gradcam/), [`c5_wpb`](notebooks/kaggle/c5_wpb/) | Grad-CAM maps; 6 extra marker classifiers | Tables VII, IX |
+| LDCE reproducibility | [`c5_ldce_rep`](notebooks/kaggle/c5_ldce_rep/) | same-seed LDCE repeats | Limitations |
+| Final tables | [`c5_tables`](notebooks/kaggle/c5_tables/) | S, R, H1/H2 tests with bootstrap CIs and Holm correction | all tables |
+
+The results used in the paper are committed as CSVs under [`research/milestones/`](research/milestones/), with one write-up per step (`RESULTS*.md`, `REMOVAL.md`, `WPC_FINAL.md`, `RESULTS_WPB.md`).
+
+
 # Gap C: classifier-swap sanity check for diffusion counterfactuals
 
 DL course research project (3 members), aiming for a workshop paper.
