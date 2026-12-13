@@ -73,3 +73,44 @@ Also add one sentence to the Discussion's first paragraph, after "The classifier
 ```latex
 When the shortcut is already in the image, FastDiME and DiME remove it for most faces, so the limit is in drawing new things, not in following the classifier.
 ```
+
+## 3. ACE at 250 faces and DiME at 100 (WP-C session 3)
+
+Source: `WPC_FINAL.md`. The numbers below are the primary distance (`clf_cosine`). The tables in `run1/tables/final_S.csv` and `final_R.csv` still hold the n = 60 / 24 values. Use `wpc_final/S_recomputed_ace_dime.csv` and `wpc_final/final_R_ace_dime.csv` for ACE and DiME; these were made with the same `c5_tables` code.
+
+### 3a. Table of S and R (Table `tab:SR` / Fig. `fig:forest`): replace the ACE and DiME rows
+
+| | S planted_marker | S planted_attr_r1.0 | S marker_det | S blond_clf | S control | R planted_marker | R planted_attr_r1.0 | R marker_det | R blond_clf |
+|---|---|---|---|---|---|---|---|---|---|
+| ACE (n = 250) | 2.66 [2.52, 2.81] | 3.28 [3.09, 3.52] | 9.02 [8.40, 9.73] | 7.93 [7.37, 8.55] | 1.75 [1.68, 1.82] | 1.52 [1.44, 1.61] | 1.88 [1.77, 2.01] | 5.17 [4.84, 5.53] | 4.54 [4.24, 4.87] |
+| DiME (n = 100; marker_det 74) | 2.15 [2.05, 2.27] | 3.07 [2.88, 3.29] | 10.98 [9.85, 12.17] | 7.85 [7.21, 8.56] | 1.98 [1.77, 2.21] (n = 24) | unchanged (n = 24) | unchanged | unchanged | unchanged |
+
+Placebo: ACE 0.95–1.09 (n = 250) and DiME 0.95–1.06 (n = 100). This goes in Table `tab:placebo`.
+
+### 3b. Experimental setup: the image counts
+
+Table `tab:methods`, the ACE row: `60` → `250`. In the text and other tables, DiME goes from 24 to 100 images, except for \mdet{} (74) and the control (24).
+
+### 3c. Replace the "Small samples" Limitations bullet with
+
+```latex
+\item \textbf{Sample sizes.} FastDiME and ACE were run on 250 images and DiME on 100, but LDCE and TIME only on 24. For DiME the control was run on 24 images and \mdet{} on 74, so DiME's $R$ rests on 24 images. Non-significant results for LDCE, TIME and DiME's $R$ are not evidence of no effect.
+```
+
+### 3d. Blond paragraph ("A strong response can hide a weak display")
+
+Replace "On the 60 common images it is smaller than that of FastDiME by 0.030 \ci{0.017}{0.046} ($p=0.002$)." with:
+
+```latex
+On 250 common images it is smaller than that of FastDiME by 0.030 \ci{0.023}{0.037} ($p_\mathrm{Holm}=0.002$).
+```
+
+### 3e. Red square, one new sentence (after the H2 table or the "Responding Is Not Showing" text)
+
+```latex
+With 100 images, DiME's edits for \marker{} add a small but significant amount of red to the marker box ($+0.004$ \ci{0.001}{0.009}, $p_\mathrm{Holm}<0.001$), as do ACE's at 250 images ($+0.002$ \ci{0.000}{0.005}, $p_\mathrm{Holm}=0.05$). Neither draws a square: the colour test finds none in 100 and 250 images.
+```
+
+### 3f. Limitations bullet "Deviations from official settings"
+
+See insert 1 above: the LDCE repeat is done, so "a repeat on a single device is in progress" must go.
