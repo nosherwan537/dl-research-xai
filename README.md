@@ -1,6 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-**Paper:** [`paper/main.tex`](paper/main.tex), *Does the Explanation Follow the Classifier? A Classifier-Swap Sanity Check for Diffusion-Based Visual Counterfactual Explanations*. Team: Muhammad Moazzam Imran, Nosherwan Tahir, Ammer Saeed, Sohaib Akhtar (NUST SEECS).
+**Paper:** [`paper/main.tex`](paper/main.tex), *Does the Explanation Follow the Classifier? A Classifier-Swap Sanity Check for Diffusion-Based Visual Counterfactual Explanations*. Team: Muhammad Moazzam Imran, Nosherwan Tahir, Ammer Saeed (NUST SEECS).
 
 ## Reproducing the results
 
