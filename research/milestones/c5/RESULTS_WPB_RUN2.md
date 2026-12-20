@@ -1,5 +1,7 @@
 # C5 WP-B run 2: accuracy-matched controls and seed replicates (2026-12-20)
 
+**Author: Ammer (M2, GitHub `OmgItsAmmer`).** Work package WP-B, run 2. Experiments run on M2's RTX 3090.
+
 | Run | Code | Compute | Check |
 |---|---|---|---|
 | WP-B run 2 | `notebooks/kaggle/c5_wpb` (extended: per-arm seed, n_train, epochs, lr) | local RTX 3090, 1 h 30 min | `wpb_gate` PASS (i, ii, iii); re-run check (iv) fails as in run 1 (FastDiME 22 % of the twin floor, ACE 1 %) |
