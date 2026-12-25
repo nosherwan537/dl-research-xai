@@ -60,3 +60,10 @@ After normalising by the control, both shortcuts still stand out, except for DiM
 We trained three classifiers each for $\rho=0.5$ and $\rho=0.9$. When twins, trained copies and images are all resampled, $S$ at $\rho=0.9$ stays above 1 for FastDiME (1.14 \ci{1.08}{1.21}) and ACE (1.33 \ci{1.17}{1.51}). With three copies these intervals are rough.
 ```
 They use pair means and approximated image noise. Replace them if the exact Kaggle version differs.
+
+## 8. New: known-answer tests (M1.1), after "The Check Is Calibrated"
+```latex
+\textbf{Edits with a known answer.} We also computed $S$ for synthetic edits built from the saved counterfactuals (FastDiME on 250 images, ACE on 60, DiME on 24). Three FastDiME runs without any classifier, compared with each other, give $S=1.00$ \ci{0.98}{1.01}. An ideal shortcut editor, which adds the full red square to a twin's edit, gives $S=2.68$ (FastDiME), 7.25 (ACE) and 6.59 (DiME) and puts 18--50\% of the edit into the marker box. However, a twin's edit with its pixels shuffled scores even higher (4.25, 9.74 and 11.26), with only the 0.4\% of an even map in the box. A high $S$ therefore means that an explanation \emph{differs} from those of the twins. It does not mean that the explanation is faithful, or that the classifier uses a shortcut; $S$ must be read together with a measure of the feature itself.
+
+The same test shows how sensitive that measure is. A square painted at only 10\% opacity already puts 2.1\% (FastDiME), 9.7\% (ACE) and 2.6\% (DiME) of the edit into the box. The real edits for \marker{} reach only about 0.1\%.
+```
