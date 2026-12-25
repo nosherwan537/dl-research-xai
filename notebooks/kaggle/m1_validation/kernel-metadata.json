@@ -1,0 +1,16 @@
+{
+  "id": "muhammadmoazzamimran/gapc-m1-validation",
+  "title": "GapC M1 Validation",
+  "code_file": "m1_validation.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "nosherwantahir/gapc-c2-run1",
+    "nosherwantahir/gapc-c3-run1"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
