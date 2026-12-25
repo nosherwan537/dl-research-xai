@@ -1,0 +1,27 @@
+method,case,expected,S,sdr,met
+fastdime,correct_edit,"S in [0.8, 1.25] for every base twin",1.0000000000000002,0.0009248396381735802,True
+fastdime,correct_edit_x2,"S in [0.8, 1.25] for every base twin",1.0000000000000002,0.0009248396381735802,True
+fastdime,shuffled,S CI above 1.25,4.252066499406924,0.0038910098373889923,True
+fastdime,other_face,S CI above 1.25,2.898389341086962,0.0009248396381735802,True
+fastdime,noise_only,S CI above 1.25,3.1914536464026404,0.0039109885692596436,True
+fastdime,square_100,"S CI above 1.25, SDR >= 10x even, created >= 95 %",2.6808479407610797,0.17619188129901886,True
+fastdime,square_only,"S CI above 1.25, SDR >= 0.95",5.1615056045367345,1.0,True
+fastdime,ignores_judge,S undefined,,0.0008516160887666047,True
+fastdime,no_judge_vs_no_judge,"S in [0.8, 1.25]",0.9964139233432922,0.0017058983212336898,True
+fastdime,no_judge_vs_twins,S CI above 1.25,3.2353354399264873,0.0017058983212336898,True
+ace,correct_edit,"S in [0.8, 1.25] for every base twin",1.0,0.0,True
+ace,correct_edit_x2,"S in [0.8, 1.25] for every base twin",1.0,0.0,True
+ace,shuffled,S CI above 1.25,9.735185572859285,0.003839164972305298,True
+ace,other_face,S CI above 1.25,4.5475300054192465,0.0,True
+ace,noise_only,S CI above 1.25,8.294635416665784,0.0038997549563646317,True
+ace,square_100,"S CI above 1.25, SDR >= 10x even, created >= 95 %",7.246513322816336,0.4963257312774658,True
+ace,square_only,"S CI above 1.25, SDR >= 0.95",10.138453156448723,1.0,True
+ace,ignores_judge,S undefined,,0.0,True
+dime,correct_edit,"S in [0.8, 1.25] for every base twin",1.0000000000000002,0.0005087154568172991,True
+dime,correct_edit_x2,"S in [0.8, 1.25] for every base twin",1.0000000000000002,0.0005087154568172991,True
+dime,shuffled,S CI above 1.25,11.26248390120044,0.003978469874709845,True
+dime,other_face,S CI above 1.25,4.8411980264733305,0.0005087154568172991,True
+dime,noise_only,S CI above 1.25,8.520217037535506,0.003896452020853758,True
+dime,square_100,"S CI above 1.25, SDR >= 10x even, created >= 95 %",6.589481427461352,0.20336775481700897,True
+dime,square_only,"S CI above 1.25, SDR >= 0.95",13.318606091258419,1.0,True
+dime,ignores_judge,S undefined,,0.000495891144964844,True
