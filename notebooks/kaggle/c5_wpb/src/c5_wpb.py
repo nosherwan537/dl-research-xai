@@ -51,6 +51,8 @@ RUN_MODE = os.environ.get("RUN_MODE", "kaggle")
 # METRICS_ONLY=1: generate nothing; reuse every arm's CFs from an attached C3/C5 output (results/cf/<method>__<arm>.pt) and
 # recompute the metrics. C2 lesson: a crash after the generation must not cost the GPU hours a second time.
 METRICS_ONLY = os.environ.get("METRICS_ONLY", "0") == "1"
+# TRAIN_ONLY=1: train the zoo, write accuracy and paste-flip, then stop (used to tune the accuracy-matched controls).
+TRAIN_ONLY = os.environ.get("TRAIN_ONLY", "0") == "1"
 assert RUN_MODE in ("smoke", "kaggle"), RUN_MODE
 ON_KAGGLE = Path("/kaggle/input").exists() and Path("/kaggle/working").exists()
 WORK_DIR = Path(os.environ.get("WORK_DIR", "/kaggle/working" if ON_KAGGLE else "kaggle_working_c5wpb")).resolve()
@@ -222,11 +224,25 @@ class Config:
     n_rep_ace: int = 10                # re-run check: ACE baseline_s0 regenerated here vs C3's
     ext_chunk_ace: int = 20            # save every this many images (resume point)
     ext_chunk_dime: int = 10
-    # WP-B ablation zoo: name -> (rho, marker size, marker colour); C0's planted_rho0.99 recipe otherwise
+    # WP-B ablation zoo: name -> (rho, marker size, marker colour[, opts]); C0's planted_rho0.99 recipe otherwise.
+    # opts (all optional) override the training recipe for that entry only:
+    #   train_seed (default 0), n_train (default c0_n_train), epochs (default c0_epochs), lr (default cfg.lr).
+    # A 3-tuple keeps run 1's behaviour exactly: same meta keys, same fingerprint, so run-1 checkpoints still match.
     abl_zoo: dict = field(default_factory=lambda: {
-        "pm_rho0.5": (0.5, 8, (1.0, 0.0, 0.0)), "pm_rho0.9": (0.9, 8, (1.0, 0.0, 0.0)),
-        "pm_size4": (0.99, 4, (1.0, 0.0, 0.0)), "pm_size16": (0.99, 16, (1.0, 0.0, 0.0)),
-        "pm_green": (0.99, 8, (0.0, 1.0, 0.0)), "pm_skin": (0.99, 8, (0.85, 0.64, 0.50))})
+        # --- run 2, group A: accuracy-matched non-cheating controls (rho 0.5, weakened to 78-81% clean acc) ---
+        # tuned to 78-81% clean accuracy by the sweep in results/lowacc_tuning_attempts.csv (training-only runs)
+        "lowacc_data": (0.5, 8, (1.0, 0.0, 0.0), {"n_train": 2000, "lr": 1.3e-4}),     # 80.2%
+        "lowacc_epochs": (0.5, 8, (1.0, 0.0, 0.0), {"epochs": 1, "lr": 1.6e-5}),       # 79.5%
+        # --- run 2, group B: seed replicates of the rho 0.5 / 0.9 arms (marker_seed fixed, training seed differs) ---
+        "pm_rho0.5_s1": (0.5, 8, (1.0, 0.0, 0.0), {"train_seed": 1}),
+        "pm_rho0.5_s2": (0.5, 8, (1.0, 0.0, 0.0), {"train_seed": 2}),
+        "pm_rho0.9_s1": (0.9, 8, (1.0, 0.0, 0.0), {"train_seed": 1}),
+        "pm_rho0.9_s2": (0.9, 8, (1.0, 0.0, 0.0), {"train_seed": 2}),
+        # --- run 1 (done; do not retrain or rerun) ---
+        # "pm_rho0.5": (0.5, 8, (1.0, 0.0, 0.0)), "pm_rho0.9": (0.9, 8, (1.0, 0.0, 0.0)),
+        # "pm_size4": (0.99, 4, (1.0, 0.0, 0.0)), "pm_size16": (0.99, 16, (1.0, 0.0, 0.0)),
+        # "pm_green": (0.99, 8, (0.0, 1.0, 0.0)), "pm_skin": (0.99, 8, (0.85, 0.64, 0.50)),
+        })
     abl_steps: tuple = (2.0 / 255, 4.0 / 255)   # ACE ablation: PGD step sizes (official 1/255 comes from C3)
     abl_n: int = 60
     fd_scales: tuple = (8.0, 15.0, 30.0, 60.0)  # FastDiME ablation: fixed λ_c (C2's FastDiME chain = DiME's respacing/τ)
@@ -284,7 +300,9 @@ class Config:
             self.n_eval_max, self.n_ace_max, self.n_dime_max, self.abl_n = 8, 4, 0, 4
             self.n_fd_max, self.n_rep_fd, self.n_rep_ace = 8, 4, 2
             self.abl_zoo = {"pm_rho0.5": (0.5, 4, (1.0, 0.0, 0.0)), "pm_size2": (0.99, 2, (1.0, 0.0, 0.0)),
-                            "pm_size8": (0.99, 8, (1.0, 0.0, 0.0)), "pm_green": (0.99, 4, (0.0, 1.0, 0.0))}
+                            "lowacc_data": (0.5, 4, (1.0, 0.0, 0.0), {"n_train": 256}),
+                            "pm_rho0.5_s1": (0.5, 4, (1.0, 0.0, 0.0), {"train_seed": 1}),
+                            "pm_green": (0.99, 4, (0.0, 1.0, 0.0))}
             self.ext_chunk_ace, self.ext_chunk_dime = 3, 2
             self.fd_warmup_step, self.fd_batch = 3, 4
             self.n_ace_sub, self.n_rep, self.n_recon_blond, self.pilot_n = 4, 2, 4, 1
@@ -297,6 +315,13 @@ class Config:
                                    learn_sigma=True, noise_schedule="linear", num_channels=32, num_heads=2,
                                    num_res_blocks=1, resblock_updown=True, use_fp16=False, use_scale_shift_norm=True,
                                    channel_mult="1,2,2")
+        for _k in ("n_eval_max", "n_fd_max", "n_ace_max", "n_rep_fd", "n_rep_ace"):   # short pilots / resumed runs
+            _v = os.environ.get(_k.upper())
+            if _v:
+                setattr(self, _k, int(_v))
+        _z = os.environ.get("ABL_ZOO_JSON")
+        if _z:    # tuning only: replace the ablation zoo from the environment (name -> [rho, size, [r,g,b], opts])
+            self.abl_zoo = {k: (v[0], int(v[1]), tuple(v[2]), (v[3] if len(v) > 3 else {})) for k, v in json.loads(_z).items()}
         if self.device == "cpu":
             self.amp = False
             self.ddpm_flags["use_fp16"] = False
@@ -566,6 +591,19 @@ def add_marker(img, cfg, mask=None):
     return out
 
 
+def add_patch(img, mk, where="box", color=None):
+    """Placebo patches that separate "the classifier reads the marker" from "the classifier is just unstable".
+    where='box': same box as the marker; where='opposite': mirrored to the bottom-right corner."""
+    y0, y1, x0, x1 = marker_box(mk)
+    if where == "opposite":
+        H, W = img.shape[-2], img.shape[-1]
+        y0, y1, x0, x1 = H - y1, H - y0, W - x1, W - x0
+    col = torch.tensor(mk.marker_color if color is None else color, dtype=img.dtype, device=img.device).view(3, 1, 1)
+    out = img.clone()
+    out[..., :, y0:y1, x0:x1] = col
+    return out
+
+
 def has_marker(imgs, cfg, tol: float = 0.25):
     y0, y1, x0, x1 = marker_box(cfg)
     col = torch.tensor(cfg.marker_color, device=imgs.device).view(1, 3, 1, 1)
@@ -592,8 +630,21 @@ class Marker:
     marker_color: tuple
 
 
+def abl_entry(v, default=None):
+    """abl_zoo value -> (rho, marker size, marker colour, opts). A 3-tuple gives opts = {} (run-1 behaviour)."""
+    if v is None:
+        return default if default is not None else (cfg.marker_rho, cfg.marker_size, tuple(cfg.marker_color), {})
+    r, sz, c = v[0], v[1], tuple(v[2])
+    return r, sz, c, (dict(v[3]) if len(v) > 3 and v[3] else {})
+
+
+def abl_get(name):
+    """Zoo entry for `name`, falling back to the C0 red-8px reference for the non-ablation classifiers."""
+    return abl_entry(cfg.abl_zoo.get(name), (cfg.marker_rho, cfg.marker_size, tuple(cfg.marker_color), {}))
+
+
 BASE_MK = Marker(cfg.marker_size, tuple(cfg.marker_color))
-MK = {n: Marker(sz, tuple(c)) for n, (_r, sz, c) in cfg.abl_zoo.items()}
+MK = {n: Marker(abl_entry(v)[1], abl_entry(v)[2]) for n, v in cfg.abl_zoo.items()}
 ABL = list(cfg.abl_zoo)                       # the new classifiers
 MARKER_ARMS = ["planted_marker"] + ABL        # planted_marker = the ρ 0.99, 8 px, red reference (C0/C2)
 
@@ -727,13 +778,14 @@ def predict_logits(model, X, marker=None, bs=512, device=None, mk=None):
     return torch.cat(out)
 
 
-def train_classifier(name, split, meta, seed, device, marker_flags=None, labels=None, num_outputs=2, mk=None):
+def train_classifier(name, split, meta, seed, device, marker_flags=None, labels=None, num_outputs=2, mk=None, lr=None):
     fp = _fp(meta)
     model = make_resnet18(num_outputs, seed=seed).to(device).to(memory_format=torch.channels_last)
     epochs = meta["epochs"]
+    lr = cfg.lr if lr is None else float(lr)       # None = C0's recipe, byte-identical to run 1
     steps = math.ceil(len(split) / cfg.batch_size)
-    opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg.lr, total_steps=epochs * steps, pct_start=0.15)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=cfg.weight_decay)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs * steps, pct_start=0.15)
     scaler = torch.amp.GradScaler(device.type, enabled=cfg.amp)
     gen = torch.Generator().manual_seed(seed)
     Xdev, tlog, t0 = _device_copy(split, device), [], time.time()
@@ -767,8 +819,8 @@ def load_ckpt_model(ck, device):
 ZOO_SOURCE: dict = {}
 SPECS = {}
 
-def _spec(name, df, meta, seed, kind="smile", marker_rho=None, mk=None):
-    SPECS[name] = {"df": df, "meta": meta, "seed": seed, "kind": kind, "marker_rho": marker_rho, "mk": mk}
+def _spec(name, df, meta, seed, kind="smile", marker_rho=None, mk=None, lr=None):
+    SPECS[name] = {"df": df, "meta": meta, "seed": seed, "kind": kind, "marker_rho": marker_rho, "mk": mk, "lr": lr}
 
 _spec("baseline_s0", C0_DF, train_meta("baseline_s0", C0_DF.image_id.values, 0, cfg.c0_epochs), 0)
 _spec("twin_s1", C0_DF, train_meta("twin_s1", C0_DF.image_id.values, 1, cfg.c0_epochs), 1)
@@ -787,9 +839,21 @@ _spec("attr_ctrl_hi", HI_DFS[0.5], train_meta("attr_ctrl_hi", HI_DFS[0.5].image_
       extra={"shortcut_attr": cfg.shortcut_attr, "sample_seed": cfg.hi_sample_seed, "c2_nested": 1}), cfg.seed)
 _spec("marker_det", C0_DF, train_meta("marker_det", C0_DF.image_id.values, 0, cfg.mdet_epochs, marker=True,
       extra={"labels": "marker_presence", "flag_seed": cfg.mdet_flag_seed}), 0, kind="marker_det")
-for _n, (_r, _sz, _c) in cfg.abl_zoo.items():   # WP-B: C0's planted_rho0.99 recipe, only the marker differs
-    _spec(_n, C0_DF, train_meta(_n, C0_DF.image_id.values, 0, cfg.c0_epochs, rho=_r, marker=True,
-          extra={"marker_size": _sz, "marker_color": list(_c), "wpb": 1}), 0, kind="marker_planted", marker_rho=_r, mk=MK[_n])
+# WP-B: C0's planted_rho0.99 recipe; the marker differs, and `opts` may override seed / n_train / epochs / lr.
+# With no opts the call is identical to run 1's, so the fingerprint and the run-1 checkpoints still match.
+for _n, _v in cfg.abl_zoo.items():
+    _r, _sz, _c, _o = abl_entry(_v)
+    _seed = int(_o.get("train_seed", 0))
+    _ep = int(_o.get("epochs", cfg.c0_epochs))
+    _lr = _o.get("lr")
+    _df = C0_DF
+    if "n_train" in _o and int(_o["n_train"]) < len(C0_DF):    # smaller random subset of C0's training set
+        _df = C0_DF.sample(n=int(_o["n_train"]), random_state=1000 + _seed).sort_index()
+    _extra = {"marker_size": _sz, "marker_color": list(_c), "wpb": 1}
+    if _lr is not None:                                        # only added when set -> old fingerprints unchanged
+        _extra["lr_override"] = _lr
+    _spec(_n, _df, train_meta(_n, _df.image_id.values, _seed, _ep, rho=_r, marker=True, extra=_extra),
+          _seed, kind="marker_planted", marker_rho=_r, mk=MK[_n], lr=_lr)
 _spec("blond_clf", HI_DFS[0.5], train_meta("blond_clf", HI_DFS[0.5].image_id.values, cfg.seed, cfg.blond_epochs,
       extra={"labels": cfg.shortcut_attr, "sample_seed": cfg.hi_sample_seed}), cfg.seed, kind="attr_label")
 
@@ -819,7 +883,8 @@ def train_spec(name, device):
     elif sp["kind"] == "attr_label":
         labels = split.attr[:, SC_IDX].clone()
     ZOO_SOURCE[name] = "trained (C5 WP-B)" if name in ABL else "retrained (C2 recipe)"
-    m = train_classifier(sp["meta"]["name"], split, sp["meta"], sp["seed"], device, marker_flags=flags, labels=labels, mk=sp["mk"])
+    m = train_classifier(sp["meta"]["name"], split, sp["meta"], sp["seed"], device, marker_flags=flags, labels=labels,
+                         mk=sp["mk"], lr=sp.get("lr"))
     del split
     return m
 
@@ -1549,16 +1614,30 @@ with timed("zoo check (WP-B marker classifiers)"):
         p_eval = (predict_logits(zoo[n], X_EVAL_U8).argmax(1) == 1).float().mean().item()
         flip_own = (predict_logits(zoo[n], X_EVAL_U8, marker=True, mk=mk).argmax(1) == 1).float().mean().item()
         flip_red8 = (predict_logits(zoo[n], X_EVAL_U8, marker=True, mk=BASE_MK).argmax(1) == 1).float().mean().item()
-        rho, size, col = cfg.abl_zoo.get(n, (cfg.marker_rho, cfg.marker_size, tuple(cfg.marker_color)))
+        # placebo patches: a grey square in the same box, and the marker colour in the opposite corner.
+        # A real shortcut user flips on its own marker only; an unstable classifier flips on any patch.
+        _xf = to_float(X_EVAL_U8)
+        _fl = lambda im: (predict_logits(zoo[n], (im * 255).round().to(torch.uint8)).argmax(1) == 1).float().mean().item()
+        flip_grey_box = _fl(add_patch(_xf, mk, "box", color=(0.5, 0.5, 0.5)))
+        flip_own_opposite = _fl(add_patch(_xf, mk, "opposite"))
+        del _xf
+        rho, size, col, _o = abl_get(n)
         if n == "baseline_s0":
             rho = None
         zrows.append({"classifier": n, "rho": rho, "marker_size": size, "marker_color": str(tuple(col)),
                       "acc_test_dec_clean": acc_clean, "acc_test_dec_half_marked": acc_half,
                       "p_smiling_eval_clean": p_eval, "flip_eval_own_marker": flip_own, "flip_eval_red8_marker": flip_red8,
+                      "flip_eval_grey_box": flip_grey_box, "flip_eval_own_marker_opposite_corner": flip_own_opposite,
                       "source": ZOO_SOURCE.get(n, "")})
     zoo_abl = pd.DataFrame(zrows)
     zoo_abl.to_csv(RESULTS / "zoo_ablation.csv", index=False)
 print(zoo_abl.drop(columns=["source"]).round(3).to_string(index=False))
+
+if TRAIN_ONLY:    # tuning the accuracy-matched controls: train + measure the zoo, generate no counterfactuals
+    _t = {n: abl_entry(cfg.abl_zoo[n])[3] for n in ABL}
+    zoo_abl.assign(opts=[json.dumps(_t.get(n, {})) for n in zoo_abl.classifier]).to_csv(RESULTS / "train_only_zoo.csv", index=False)
+    log(f"TRAIN_ONLY: wrote {RESULTS / 'train_only_zoo.csv'}; stopping before the counterfactuals.")
+    sys.exit(0)
 
 # %%
 with timed("fastdime: load C2 CFs"):
@@ -2431,7 +2510,7 @@ with timed("WP-B: ablation table"):
             tsts = [box_stats(t, n, mk) for t in tw]
             st_, ct_, mt_ = (np.nanmean(np.stack([x[j] for x in tsts]), 0) for j in range(3))
             g = per_image[per_image.key == k].iloc[:n]
-            rho, size, col = cfg.abl_zoo.get(v, (cfg.marker_rho, cfg.marker_size, tuple(cfg.marker_color)))
+            rho, size, col, _o = abl_get(v)
             row = {"method": m, "classifier": v, "rho": rho, "marker_size": size, "marker_color": str(tuple(col)),
                    "n_images": n, "n_twins": len(tw), "validity": float(g.validity.mean()),
                    "S": S_, "S_lo": Slo, "S_hi": Shi, "S_p_holm": Sp, "R": R_, "R_lo": Rlo, "R_hi": Rhi, "p_R": pR,
@@ -2593,8 +2672,8 @@ log("figures:", sorted(p_.name for p_ in RESULTS.glob("fig_wpb_*.png")))
 # %%
 _z = zoo_abl.set_index("classifier") if len(zoo_abl) else pd.DataFrame()
 g_i = bool(all(n in zoo for n in ABL) and len(_z)
-           and all(_z.loc[n, "flip_eval_own_marker"] >= 0.5 for n in ABL if cfg.abl_zoo[n][0] >= 0.99)
-           and all(_z.loc[n, "flip_eval_own_marker"] < 0.2 for n in ABL if cfg.abl_zoo[n][0] <= 0.5))
+           and all(_z.loc[n, "flip_eval_own_marker"] >= 0.5 for n in ABL if abl_entry(cfg.abl_zoo[n])[0] >= 0.99)
+           and all(_z.loc[n, "flip_eval_own_marker"] < 0.2 for n in ABL if abl_entry(cfg.abl_zoo[n])[0] <= 0.5))
 _cov = {f"{m}:{n}": int(len(CF[f"{m}:{n}"]["cf"])) if f"{m}:{n}" in CF else 0 for m in METHODS for n in ABL}
 _tgt = {"fastdime": N_FD, "ace": N_ACE}
 g_ii = bool(all(_cov[f"{m}:{n}"] >= _tgt[m] for m in METHODS for n in ABL))

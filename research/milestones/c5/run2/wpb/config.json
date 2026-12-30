@@ -1,0 +1,212 @@
+{
+ "run_mode": "kaggle",
+ "data_source": "celeba",
+ "results_dir": "E:\\cache\\gapc\\wpb_run2\\results",
+ "ckpt_dir": "E:\\cache\\gapc\\wpb_run2\\checkpoints",
+ "cache_dir": "E:\\cache\\gapc\\wpb_run2\\cache",
+ "image_size": 128,
+ "target_attr": "Smiling",
+ "decode_procs": 24,
+ "decode_threads": 32,
+ "c0_n_train": 50000,
+ "c0_epochs": 5,
+ "batch_size": 256,
+ "lr": 0.002,
+ "weight_decay": 0.0005,
+ "amp": true,
+ "marker_size": 8,
+ "marker_color": [
+  1.0,
+  0.0,
+  0.0
+ ],
+ "marker_seed": 7,
+ "marker_rho": 0.99,
+ "test_marker_seed": 123,
+ "shortcut_attr": "Blond_Hair",
+ "attr_rho": 0.95,
+ "attr_n_train": 30000,
+ "attr_epochs": 8,
+ "attr_sample_seed": 11,
+ "n_test_cell": 1000,
+ "new_twin_seeds": [
+  2,
+  3,
+  4
+ ],
+ "hi_rhos": [
+  0.99,
+  1.0
+ ],
+ "hi_n_train": 30000,
+ "hi_sample_seed": 21,
+ "mdet_epochs": 3,
+ "mdet_flag_seed": 99,
+ "blond_epochs": 8,
+ "cascade_order": [
+  "fc",
+  "layer4",
+  "layer3",
+  "layer2",
+  "layer1",
+  "stem"
+ ],
+ "random_seed": 1234,
+ "n_eval_max": 250,
+ "n_ace_max": 60,
+ "n_fd_max": 250,
+ "n_dime_max": 0,
+ "n_rep_fd": 20,
+ "n_rep_ace": 10,
+ "ext_chunk_ace": 20,
+ "ext_chunk_dime": 10,
+ "abl_zoo": {
+  "lowacc_data": [
+   0.5,
+   8,
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   {
+    "n_train": 2000,
+    "lr": 0.00013
+   }
+  ],
+  "lowacc_epochs": [
+   0.5,
+   8,
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   {
+    "epochs": 1,
+    "lr": 1.6e-05
+   }
+  ],
+  "pm_rho0.5_s1": [
+   0.5,
+   8,
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   {
+    "train_seed": 1
+   }
+  ],
+  "pm_rho0.5_s2": [
+   0.5,
+   8,
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   {
+    "train_seed": 2
+   }
+  ],
+  "pm_rho0.9_s1": [
+   0.9,
+   8,
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   {
+    "train_seed": 1
+   }
+  ],
+  "pm_rho0.9_s2": [
+   0.9,
+   8,
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   {
+    "train_seed": 2
+   }
+  ]
+ },
+ "abl_steps": [
+  0.00784313725490196,
+  0.01568627450980392
+ ],
+ "abl_n": 60,
+ "fd_scales": [
+  8.0,
+  15.0,
+  30.0,
+  60.0
+ ],
+ "fd_warmup_step": 30,
+ "fd_dilation": 5,
+ "fd_mask_threshold": 0.15,
+ "fd_batch": 10,
+ "abl_arms": [
+  "baseline_s0",
+  "twin_s1",
+  "twin_s2",
+  "planted_marker",
+  "planted_attr_r1.0",
+  "marker_det",
+  "blond_clf"
+ ],
+ "n_ace_sub": 100,
+ "n_rep": 30,
+ "n_recon_blond": 100,
+ "pilot_n": 2,
+ "kernel_budget_s": 41400.0,
+ "reserve_s": 2700.0,
+ "n_workers": 0,
+ "noise_seed": 4,
+ "ddpm_flags": {
+  "image_size": 128,
+  "attention_resolutions": "32,16,8",
+  "class_cond": false,
+  "diffusion_steps": 500,
+  "learn_sigma": true,
+  "noise_schedule": "linear",
+  "num_channels": 128,
+  "num_heads": 4,
+  "num_res_blocks": 2,
+  "resblock_updown": true,
+  "use_fp16": true,
+  "use_scale_shift_norm": true
+ },
+ "ace_respacing": "50",
+ "ace_time_fraction": 0.1,
+ "ace_iters": 50,
+ "ace_step": 0.00392156862745098,
+ "ace_eps": 1.0,
+ "ace_l1": 0.001,
+ "ace_bce_weight": 0.3333333333333333,
+ "ace_stochastic": true,
+ "ace_inpaint": 0.15,
+ "ace_dilation": 15,
+ "ace_batch": 4,
+ "dime_respacing": "200",
+ "dime_start_step": 60,
+ "classifier_scales": [
+  8.0,
+  10.0,
+  15.0
+ ],
+ "l_perc": 30.0,
+ "l_perc_layer": 18,
+ "l1": 0.05,
+ "use_logits": true,
+ "dime_batch": 5,
+ "n_boot": 2000,
+ "n_perm": 5000,
+ "seed": 0,
+ "device": "cuda"
+}
