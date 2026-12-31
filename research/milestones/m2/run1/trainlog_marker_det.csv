@@ -1,0 +1,4 @@
+epoch,loss,seconds,model
+1,0.02323740943638142,41.0,marker_det
+2,0.0003166984026643331,82.0,marker_det
+3,5.196490626083687e-05,123.0,marker_det

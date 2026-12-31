@@ -1,0 +1,6 @@
+epoch,loss,seconds,model
+1,0.6807937154769897,1.6,lowacc_data_s1
+2,0.5258790123462677,3.3,lowacc_data_s1
+3,0.32426924324035644,4.9,lowacc_data_s1
+4,0.20405980241298677,6.5,lowacc_data_s1
+5,0.1665994770526886,8.2,lowacc_data_s1
