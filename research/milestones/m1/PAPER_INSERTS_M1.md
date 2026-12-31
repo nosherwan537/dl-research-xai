@@ -55,11 +55,17 @@ In Discussion, change "flips on a red square in about 80\% of cases" to "flips o
 After normalising by the control, both shortcuts still stand out, except for DiME on the red square ($R=1.10$ \ci{0.98}{1.25}, $p=0.16$). This is not evidence that DiME ignores the square: with 24 images the interval allows anything from no difference to one of about 25\%, which includes FastDiME's value of 1.26 almost exactly at its edge.
 ```
 
-## 7. Seeds: replace the last sentence of "Shortcut strength and classifier quality move together"
+## 7. Seeds (exact, replaces the earlier version of this insert)
+Replace the last sentence of "Shortcut strength and classifier quality move together":
 ```latex
-We trained three classifiers each for $\rho=0.5$ and $\rho=0.9$. When twins, trained copies and images are all resampled, $S$ at $\rho=0.9$ stays above 1 for FastDiME (1.14 \ci{1.08}{1.21}) and ACE (1.33 \ci{1.17}{1.51}). With three copies these intervals are rough.
+We trained three classifiers each for $\rho=0.5$ and $\rho=0.9$. When images, twins and trained copies are all resampled, $S$ at $\rho=0.9$ stays above 1 for FastDiME (1.17 \ci{1.10}{1.23}) and ACE (1.34 \ci{1.20}{1.51}), while at $\rho=0.5$ it does not differ from 1 (0.97 \ci{0.93}{1.01} and 0.94 \ci{0.86}{1.03}).
 ```
-They use pair means and approximated image noise. Replace them if the exact Kaggle version differs.
+Add after the main $S$/$R$ results:
+```latex
+\textbf{Training seeds.} We repeated the main comparison with three training seeds of \marker{}, \blond{} and \ctrl{}, and resampled images, twins and trained copies together. $R$ stays above 1 for the red square (FastDiME 1.27 \ci{1.21}{1.32}, ACE 1.75 \ci{1.54}{2.01}) and for blond hair (1.29 \ci{1.23}{1.35} and 2.07 \ci{1.84}{2.36}). Three seeds are few for a bootstrap, but $t$ intervals over the three copies alone also exclude 1. DiME, LDCE and TIME were run with one training seed only.
+```
+These come from the 3090 run, so they differ slightly from the single-seed values in the main table. State this in the caption or text.
+In insert 1, the sentence "Both procedures treat the trained classifiers as fixed" stays true for the main table; add "except in the training-seed analysis".
 
 ## 8. New: known-answer tests (M1.1), after "The Check Is Calibrated"
 ```latex
