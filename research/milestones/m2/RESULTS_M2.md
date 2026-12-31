@@ -72,5 +72,5 @@ pass it with 0 %. We therefore report S together with an intervention on the sus
 - The script's own gate says `PASS: false`. The one failed part requires every ρ 0.5 classifier to call under 20 % of patched
   faces "smiling"; `lowacc_noise` has 21.6 %, but it already had 21.2 % without a patch. Coverage, placebo and re-run checks pass.
 - The label-noise level was chosen on the same test photos used to report accuracy, as in run 2. No S value was used to choose it.
-- `results/m2_pair_dist.npz` holds the per-image distances behind S and R, for exact seed intervals.
+- `run1/m2_pair_dist.npz` holds the per-image distances behind S and R, for exact seed intervals.
 - Not done yet: M2.6 (second architecture, phase 2), and a blond-hair intervention for the blond shortcut.

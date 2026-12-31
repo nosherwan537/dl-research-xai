@@ -1,0 +1,3 @@
+rerun,reused,n_images,identical_images,max_abs_px_diff,d_rerun,d_twin_floor,ratio_to_floor,validity_agree,device,stream_agree,pass
+fdrep:planted_marker,fastdime:planted_marker,20,1.0,0.0,-4.551914400963141e-16,0.17994729816913604,-2.529581964984385e-15,1.0,cuda:0,1.0,True
+acerep:baseline_s0,ace:baseline_s0,10,0.800000011920929,0.10588235408067703,0.000278722675284393,0.08351974520832299,0.003337206963325571,1.0,cuda:0,,True

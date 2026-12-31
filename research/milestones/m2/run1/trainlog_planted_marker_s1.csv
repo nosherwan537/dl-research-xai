@@ -1,0 +1,6 @@
+epoch,loss,seconds,model
+1,0.06789493273377419,41.0,planted_marker_s1
+2,0.0346300542318821,82.1,planted_marker_s1
+3,0.028925254745036363,123.1,planted_marker_s1
+4,0.02405895218372345,164.2,planted_marker_s1
+5,0.018311725556254387,205.2,planted_marker_s1

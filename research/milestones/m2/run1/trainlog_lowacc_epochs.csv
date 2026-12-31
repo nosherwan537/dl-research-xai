@@ -1,0 +1,2 @@
+epoch,loss,seconds,model
+1,0.5465077691268921,41.0,lowacc_epochs
