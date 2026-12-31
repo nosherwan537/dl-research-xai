@@ -53,6 +53,10 @@ RUN_MODE = os.environ.get("RUN_MODE", "kaggle")
 METRICS_ONLY = os.environ.get("METRICS_ONLY", "0") == "1"
 # TRAIN_ONLY=1: train the zoo, write accuracy and paste-flip, then stop (used to tune the accuracy-matched controls).
 TRAIN_ONLY = os.environ.get("TRAIN_ONLY", "0") == "1"
+# ALL_LOCAL=1 (revision plan M2): reuse nothing. Every classifier is trained here and every CF, the FastDiME nulls and the
+# twins included, is generated on this GPU, so no comparison mixes machines.
+ALL_LOCAL = os.environ.get("ALL_LOCAL", "0") == "1"
+MAIN_SEEDS = tuple(int(v) for v in os.environ.get("MAIN_SEEDS", "1,2").split(",") if v) if ALL_LOCAL else ()
 assert RUN_MODE in ("smoke", "kaggle"), RUN_MODE
 ON_KAGGLE = Path("/kaggle/input").exists() and Path("/kaggle/working").exists()
 WORK_DIR = Path(os.environ.get("WORK_DIR", "/kaggle/working" if ON_KAGGLE else "kaggle_working_c5wpb")).resolve()
@@ -226,7 +230,10 @@ class Config:
     ext_chunk_dime: int = 10
     # WP-B ablation zoo: name -> (rho, marker size, marker colour[, opts]); C0's planted_rho0.99 recipe otherwise.
     # opts (all optional) override the training recipe for that entry only:
-    #   train_seed (default 0), n_train (default c0_n_train), epochs (default c0_epochs), lr (default cfg.lr).
+    #   train_seed (default 0), n_train (default c0_n_train), epochs (default c0_epochs), lr (default cfg.lr),
+    #   subset_seed (which n_train photos; default train_seed: seed twins must share their photos, so set it to 0 for them),
+    #   label_noise (share of training labels flipped, same flips for every train_seed),
+    #   twin_group="weak" (use these entries as a second set of twins).
     # A 3-tuple keeps run 1's behaviour exactly: same meta keys, same fingerprint, so run-1 checkpoints still match.
     abl_zoo: dict = field(default_factory=lambda: {
         # --- run 2, group A: accuracy-matched non-cheating controls (rho 0.5, weakened to 78-81% clean acc) ---
@@ -320,6 +327,8 @@ class Config:
             if _v:
                 setattr(self, _k, int(_v))
         _z = os.environ.get("ABL_ZOO_JSON")
+        if not _z and os.environ.get("ABL_ZOO_FILE"):
+            _z = Path(os.environ["ABL_ZOO_FILE"]).read_text()
         if _z:    # tuning only: replace the ablation zoo from the environment (name -> [rho, size, [r,g,b], opts])
             self.abl_zoo = {k: (v[0], int(v[1]), tuple(v[2]), (v[3] if len(v) > 3 else {})) for k, v in json.loads(_z).items()}
         if self.device == "cpu":
@@ -818,6 +827,7 @@ def load_ckpt_model(ck, device):
 # ---- specs of every trained model: (training df, meta, labels/marker rule); fingerprints need ids only (no decode) ----
 ZOO_SOURCE: dict = {}
 SPECS = {}
+LABEL_NOISE_SEED = 77
 
 def _spec(name, df, meta, seed, kind="smile", marker_rho=None, mk=None, lr=None):
     SPECS[name] = {"df": df, "meta": meta, "seed": seed, "kind": kind, "marker_rho": marker_rho, "mk": mk, "lr": lr}
@@ -848,12 +858,24 @@ for _n, _v in cfg.abl_zoo.items():
     _lr = _o.get("lr")
     _df = C0_DF
     if "n_train" in _o and int(_o["n_train"]) < len(C0_DF):    # smaller random subset of C0's training set
-        _df = C0_DF.sample(n=int(_o["n_train"]), random_state=1000 + _seed).sort_index()
+        _df = C0_DF.sample(n=int(_o["n_train"]), random_state=1000 + int(_o.get("subset_seed", _seed))).sort_index()
     _extra = {"marker_size": _sz, "marker_color": list(_c), "wpb": 1}
     if _lr is not None:                                        # only added when set -> old fingerprints unchanged
         _extra["lr_override"] = _lr
+    if _o.get("label_noise"):
+        _extra.update(label_noise=float(_o["label_noise"]), label_noise_seed=LABEL_NOISE_SEED)
     _spec(_n, _df, train_meta(_n, _df.image_id.values, _seed, _ep, rho=_r, marker=True, extra=_extra),
           _seed, kind="marker_planted", marker_rho=_r, mk=MK[_n], lr=_lr)
+    SPECS[_n]["label_noise"] = float(_o.get("label_noise") or 0.0)
+# M2.4: training-seed replicates of the blond shortcut and of the control (same photos, only the seed differs).
+# planted_marker's replicates are ordinary abl_zoo entries (rho 0.99, 8 px, red, train_seed).
+ATTR_REPS = []
+for _s in MAIN_SEEDS:
+    for _b, _r in (("planted_attr_r1.0", 1.0), ("attr_ctrl_hi", 0.5)):
+        _n = f"{_b}_s{_s}"
+        _spec(_n, HI_DFS[_r], train_meta(_n, HI_DFS[_r].image_id.values, _s, cfg.attr_epochs, rho=_r,
+              extra={"shortcut_attr": cfg.shortcut_attr, "sample_seed": cfg.hi_sample_seed, "c2_nested": 1}), _s)
+        ATTR_REPS.append(_n)
 _spec("blond_clf", HI_DFS[0.5], train_meta("blond_clf", HI_DFS[0.5].image_id.values, cfg.seed, cfg.blond_epochs,
       extra={"labels": cfg.shortcut_attr, "sample_seed": cfg.hi_sample_seed}), cfg.seed, kind="attr_label")
 
@@ -863,7 +885,7 @@ for _n, _sp in SPECS.items():
     if _ck is not None:
         FOUND[_n] = (_p, _ck)
 for _n in ["planted_attr", "attr_ctrl"]:       # C1 models: WP-B does not use them; skip (not retrain) if not attached
-    if _n not in FOUND and cfg.run_mode != "smoke":
+    if _n not in FOUND and cfg.run_mode != "smoke" and not ALL_LOCAL:
         SPECS.pop(_n); log(f"  {_n}: checkpoint not attached and not needed by WP-B -> skipped")
 log("checkpoints found:", {k: str(v[0]) for k, v in FOUND.items()})
 TO_TRAIN = [n for n in SPECS if n not in FOUND]
@@ -877,6 +899,9 @@ def train_spec(name, device):
     flags, labels = None, None
     if sp["kind"] == "marker_planted":
         flags = correlated_marker_flags(split.y, sp["marker_rho"], cfg.marker_seed)
+        if sp.get("label_noise"):
+            _hit = torch.rand(len(split), generator=torch.Generator().manual_seed(LABEL_NOISE_SEED)) < sp["label_noise"]
+            labels = torch.where(_hit, 1 - split.y, split.y)
     elif sp["kind"] == "marker_det":
         flags = torch.rand(len(split), generator=torch.Generator().manual_seed(cfg.mdet_flag_seed)) < 0.5
         labels = flags.long()
@@ -1605,7 +1630,7 @@ with timed("eval set (C1's)"):
 # ---- WP-B zoo check: does each marker classifier really use its marker? ----
 with timed("zoo check (WP-B marker classifiers)"):
     zrows = []
-    for n in ["baseline_s0", "planted_marker"] + ABL:
+    for n in (list(SPECS) if ALL_LOCAL else ["baseline_s0", "planted_marker"] + ABL):    # M2.5: the whole trained zoo
         if n not in zoo:
             continue
         mk = mk_of(n)
@@ -1620,14 +1645,23 @@ with timed("zoo check (WP-B marker classifiers)"):
         _fl = lambda im: (predict_logits(zoo[n], (im * 255).round().to(torch.uint8)).argmax(1) == 1).float().mean().item()
         flip_grey_box = _fl(add_patch(_xf, mk, "box", color=(0.5, 0.5, 0.5)))
         flip_own_opposite = _fl(add_patch(_xf, mk, "opposite"))
+        # the same three patches on the faces the classifier starts by calling "not class 1", so that a weak classifier's
+        # wrong starting answers are not counted as flips
+        _neg = predict_logits(zoo[n], X_EVAL_U8).argmax(1) == 0
+        _fn = lambda im: ((predict_logits(zoo[n], (im * 255).round().to(torch.uint8)).argmax(1) == 1)[_neg].float().mean().item()
+                          if _neg.any() else float("nan"))
+        neg_own, neg_grey, neg_opp = (_fn(add_patch(_xf, mk, w, color=c)) for w, c in
+                                      (("box", None), ("box", (0.5, 0.5, 0.5)), ("opposite", None)))
         del _xf
         rho, size, col, _o = abl_get(n)
-        if n == "baseline_s0":
+        if SPECS.get(n, {}).get("kind") != "marker_planted":
             rho = None
         zrows.append({"classifier": n, "rho": rho, "marker_size": size, "marker_color": str(tuple(col)),
                       "acc_test_dec_clean": acc_clean, "acc_test_dec_half_marked": acc_half,
                       "p_smiling_eval_clean": p_eval, "flip_eval_own_marker": flip_own, "flip_eval_red8_marker": flip_red8,
                       "flip_eval_grey_box": flip_grey_box, "flip_eval_own_marker_opposite_corner": flip_own_opposite,
+                      "n_start_neg": int(_neg.sum()), "newflip_own_marker": neg_own, "newflip_grey_box": neg_grey,
+                      "newflip_opposite_corner": neg_opp, "kind": SPECS.get(n, {}).get("kind", ""),
                       "source": ZOO_SOURCE.get(n, "")})
     zoo_abl = pd.DataFrame(zrows)
     zoo_abl.to_csv(RESULTS / "zoo_ablation.csv", index=False)
@@ -1649,7 +1683,7 @@ with timed("fastdime: load C2 CFs"):
                 + [f"cascade_{k}" for k in range(1, len(cfg.cascade_order) + 1)] + ["random", "random_scaled"]
                 + [f"recon_marker_pure_t{cfg.dime_start_step}", "recon_marker_fdnull", f"recon_blond_pure_t{cfg.dime_start_step}"])
     FD_SOURCE = {}
-    for a in FD_NAMES:
+    for a in ([] if ALL_LOCAL else FD_NAMES):
         for q in [q for q in find_input_files(f"{a}.pt", "cf") if q.parent.parent.name == "results"]:
             try:
                 ck = torch.load(q, weights_only=False)
@@ -1706,8 +1740,15 @@ for m_ in ABL:                                              # tier 2: FastDiME o
     arm("fastdime", m_, "guided", 2, guide=m_, n="fd")
 for m_ in ABL:                                              # tier 3: ACE on the new classifiers (60 images)
     arm("ace", m_, "guided", 3, guide=m_, n="ace")
-for m_ in TWINS + ["planted_marker", "attr_ctrl_hi", "marker_det"]:   # tier 4: reused from C3 as they are
-    arm("ace", m_, "guided", 4, guide=m_, n="c3")
+if ALL_LOCAL:                                               # M2: generate what the runs above took from C2 and C3
+    for k_ in range(len(cfg.classifier_scales)):
+        arm("fastdime", f"null_k{k_}", "null", 1, n="fd")
+    for m_ in TWINS + ["planted_marker", "planted_attr_r1.0", "attr_ctrl_hi"] + ATTR_REPS:
+        arm("fastdime", m_, "guided", 2, guide=m_, n="fd")
+        arm("ace", m_, "guided", 3, guide=m_, n="ace")
+else:
+    for m_ in TWINS + ["planted_marker", "attr_ctrl_hi", "marker_det"]:   # tier 4: reused from C3 as they are
+        arm("ace", m_, "guided", 4, guide=m_, n="c3")
 log(f"{len(ARMS)} arms defined")
 
 # expected DiME passes per image under λ_c escalation, from C2's FastDiME pass counts (same chain and λ_c values)
@@ -1887,6 +1928,13 @@ def _gen_chunk(a, G: Gen, i0, i1):
         if a["kind"] == "guided":
             new.update(pe=_u8(r["pe"]), null_cf=_u8(r["null"]), keep=r["keep"])
         return new, float(i1 - i0) if a["kind"] == "guided" else 0.0
+    if family(a["method"]) == "fdesc" and a["kind"] == "null":      # C2's null_k: λ_c = 0, one pass, noise stream k
+        si, outs = int(a["name"].removeprefix("null_k")), []
+        for b0 in range(0, len(X), cfg.fd_batch):
+            x = to_float(X[b0:b0 + cfg.fd_batch]).to(G.device) * 2 - 1
+            outs.append(((fastdime_pass(G, x, None, 0.0, ids[b0:b0 + cfg.fd_batch], si) + 1) / 2).clamp(0, 1).cpu())
+        return {"cf": _u8(torch.cat(outs)), "stream": torch.full((len(X),), si, dtype=torch.long),
+                "scale_used": torch.zeros(len(X)), "passes": len(X)}, float(len(X))
     if family(a["method"]) == "fdesc":
         cf, st, su, npass = fdesc_generate(G, clf, X, ids, tag=f"{a['key']}[{i0}:{i1}]")
         return {"cf": _u8(cf), "stream": st, "scale_used": su, "passes": npass}, float(npass)
@@ -2519,7 +2567,7 @@ with timed("WP-B: ablation table"):
                 mu, lo, hi = bootstrap_ci(a, seed=cfg.seed)
                 row.update({nm: mu, f"{nm}_lo": lo, f"{nm}_hi": hi, f"{nm}_twins": float(np.nanmean(b)),
                             f"p_{nm}": paired_permutation_test(a, b, seed=cfg.seed)})
-            row["source"] = "this run" if v in ABL else ("gapc-c2-run1" if m == "fastdime" else "gapc-c3-run1")
+            row["source"] = "this run" if (v in ABL or ALL_LOCAL) else ("gapc-c2-run1" if m == "fastdime" else "gapc-c3-run1")
             arows.append(row)
     abl = pd.DataFrame(arows)
     for col_ in ["p_R", "p_sdr", "p_colour_shift", "p_marker_created"]:
@@ -2582,6 +2630,109 @@ with timed("WP-B: Grad-CAM SDR on marked faces"):
             gcam.loc[g.index, "p_holm"] = holm(g.p_vs_twins.values)
     gcam.to_csv(RESULTS / "wpb_gradcam_sdr.csv", index=False)
 print(gcam.round(4).to_string(index=False))
+
+# %% [markdown]
+# ### 8b'. Revision plan M2: seed spread of the main classifiers, and weak judges against weak twins
+# - `m2_seeds.csv` (M2.4): S and R of every training seed, and pooled over seeds. The pooled interval resamples images,
+#   twins and classifier seeds together; with three seeds it is only a rough guide, so the per-seed rows are the result.
+# - `m2_weak_twins.csv` (M2.2, M2.3): S against the usual (strong) twins and against the `twin_group="weak"` twins. A
+#   classifier that is itself a weak twin is left out of its own twin set. Each S is also given on the faces that the
+#   classifier and all the twins start by calling "not smiling", because weak classifiers get some faces wrong at the start.
+# - `m2_pair_dist.npz`: the per-image primary distances behind both tables (M1's exact intervals need them).
+
+# %%
+def _base_seed(name):
+    b, _, t = name.rpartition("_s")
+    return (b, int(t)) if b and t.isdigit() else (name, 0)
+
+
+def _S_masked(tw, x, mask):
+    n = min(len(CF[c]["cf"]) for c in tw + [x])
+    u, v = _uv(tw, x, PRIMARY, n)
+    ok = mask[:n] & ~np.isnan(u) & ~np.isnan(v)
+    if ok.sum() < 2:
+        return float("nan"), float("nan"), float("nan"), int(ok.sum())
+    return ratio_ci(u[ok], v[ok], seed=cfg.seed)
+
+
+with timed("M2: seeds + weak twins"):
+    WEAK = [n for n in ABL if abl_get(n)[3].get("twin_group") == "weak"]
+    start_neg = {n: (GUIDES[n].logit01(X_EV) < 0).numpy() for n in TWINS + ABL if n in GUIDES}
+    seed_rows, weak_rows, dump = [], [], {}
+    for m in METHODS:
+        tw = TW[m]
+        if len(tw) < 3:
+            continue
+        # --- M2.4 ---
+        groups = {}
+        for k in FAMS[m]:
+            b, s_ = _base_seed(arm_of(k))
+            if k in MAPS_CLF:
+                groups.setdefault(b, []).append((s_, k))
+        groups = {b: sorted(v) for b, v in groups.items() if len(v) > 1 and b not in {_base_seed(w)[0] for w in WEAK}}
+        ctrl = dict(groups.get(CTRL, []))
+        n = min(len(CF[k]["cf"]) for k in tw + [k for v in groups.values() for _, k in v])
+        T_ = len(tw)
+        V = np.zeros((T_, T_, n))
+        for a, b in itertools.permutations(range(T_), 2):
+            V[a, b] = np.nan_to_num(D_(tw[a], tw[b], PRIMARY)[:n])
+        cube = {b: np.nan_to_num(np.stack([[D_(t, k, PRIMARY)[:n] for _, k in v] for t in tw])) for b, v in groups.items()}
+        for b, v in groups.items():
+            A, per = cube[b], []
+            for s_, k in v:
+                S_, lo, hi, nn_ = ratio_ci(*_uv(tw, k, PRIMARY, n), seed=cfg.seed)
+                r = {"method": m, "classifier": b, "train_seed": s_, "n_images": nn_, "S": S_, "S_lo": lo, "S_hi": hi}
+                if s_ in ctrl:
+                    r["R"], r["R_lo"], r["R_hi"], _ = ratio_ci(_uv(tw, k, PRIMARY, n)[0], _uv(tw, ctrl[s_], PRIMARY, n)[0], seed=cfg.seed)
+                g = per_image[per_image.key == k].iloc[:n]
+                r.update(validity=float(g.validity.mean()), clf_sdr=float(g.clf_sdr.mean()), marker_created=float(g.marker_added_clf.mean()),
+                         attr_created=float(g.attr_added_clf.mean()))
+                per.append(r)
+            rng, bs, br = np.random.default_rng(cfg.seed), [], []
+            Q = cube.get(CTRL)
+            while len(bs) < cfg.n_boot:
+                w = np.bincount(rng.integers(0, T_, T_), minlength=T_).astype(float)
+                if (w > 0).sum() < 2:
+                    continue
+                ii = rng.integers(0, n, n)
+                P = np.outer(w, w) * (1 - np.eye(T_))
+                num = (w @ A[:, rng.integers(0, len(v), len(v))][:, :, ii].mean((1, 2))) / w.sum()
+                bs.append(num / ((P * V[:, :, ii].mean(2)).sum() / P.sum()))
+                if Q is not None:
+                    br.append(num / ((w @ Q[:, rng.integers(0, Q.shape[1], Q.shape[1])][:, :, ii].mean((1, 2))) / w.sum()))
+            pool = {"method": m, "classifier": b, "train_seed": "all", "n_images": n, "n_seeds": len(v),
+                    "S": A.mean() / V[~np.eye(T_, dtype=bool)].mean(), "S_lo": np.percentile(bs, 2.5), "S_hi": np.percentile(bs, 97.5),
+                    "S_seed_sd": float(np.std([r["S"] for r in per], ddof=1))}
+            if Q is not None:
+                pool.update(R=A.mean() / Q.mean(), R_lo=np.percentile(br, 2.5), R_hi=np.percentile(br, 97.5))
+            seed_rows += per + [pool]
+        # --- M2.2 / M2.3 ---
+        wk = [f"{m}:{w}" for w in WEAK if f"{m}:{w}" in MAPS_CLF]
+        test_arms = [f"{m}:{c}" for c in ABL if f"{m}:{c}" in MAPS_CLF] + [f"{m}:planted_marker", f"{m}:{CTRL}"]
+        for tname, base_tw in (("strong", tw), ("weak", wk)):
+            for x in [q for q in test_arms if q in MAPS_CLF]:
+                use = [t for t in base_tw if t != x]
+                if len(use) < 2:
+                    continue
+                neg = np.ones(len(X_EV), dtype=bool)
+                for c in use + [x]:
+                    neg &= start_neg.get(arm_of(c), np.ones(len(X_EV), dtype=bool))
+                S_, lo, hi, nn_ = _S_masked(use, x, np.ones(len(X_EV), dtype=bool))
+                Sn, nlo, nhi, nneg = _S_masked(use, x, neg)
+                weak_rows.append({"method": m, "twins": tname, "classifier": arm_of(x), "is_twin": x in base_tw, "n_twins": len(use),
+                                  "n_images": nn_, "S": S_, "S_lo": lo, "S_hi": hi, "n_start_neg": nneg, "S_start_neg": Sn,
+                                  "S_start_neg_lo": nlo, "S_start_neg_hi": nhi})
+        keys = [k for k in GUIDED if meth(k) == m and k in MAPS_CLF]
+        for t in tw + wk:
+            for k in keys:
+                if k != t and (k, t) not in dump:
+                    dump[(t, k)] = D_(t, k, PRIMARY).astype(np.float32)
+    m2_seeds, m2_weak = pd.DataFrame(seed_rows), pd.DataFrame(weak_rows)
+    m2_seeds.to_csv(RESULTS / "m2_seeds.csv", index=False)
+    m2_weak.to_csv(RESULTS / "m2_weak_twins.csv", index=False)
+    if dump:
+        np.savez_compressed(RESULTS / "m2_pair_dist.npz", **{f"{a}|{b}": v for (a, b), v in dump.items()})
+print(m2_seeds.round(3).to_string(index=False)); print(m2_weak.round(3).to_string(index=False))
 
 # %% [markdown]
 # ### 8c. Re-run check: are this run's CFs comparable with the reused ones?
